@@ -162,7 +162,7 @@ const sideGroups=[
 const pageName=k=>sideGroups.flatMap(g=>g[1]).find(x=>x[0]===k)?.[2]||"Start";
 function persist(){try{localStorage.setItem(C.key,JSON.stringify(S));storageOk=true;}catch(e){storageOk=false;toast("Nie udało się zapisać lokalnie. Dane bieżącej sesji pozostają w pamięci.");}}
 let toastTimer;
-function toast(message){const t=$("toast");t.textContent=S?.language==="en"?translatedText(message):message;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),3100);}
+function toast(message){const t=$("toast");t.textContent=message;if(S?.language==="en"&&t.firstChild)translateNode(t.firstChild);t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),3100);}
 function item(id){return S.items.find(x=>x.id===id);}
 function goal(id){return S.goals.find(x=>x.id===id);}
 function log(x,text){(x.events||(x.events=[])).push({at:now(),text,actor:me().id});}
@@ -212,17 +212,24 @@ function translatedText(value){
  if(out!==trim)return t.replace(trim,out);
  return t;
 }
+const translatedNodes=new WeakMap(),translatedAttrs=new WeakMap();
+function translateNode(n){
+ if(!n||n.parentElement?.closest?.("textarea,script,style,[data-no-i18n]"))return;
+ const before=n.nodeValue;if(translatedNodes.get(n)===before)return;
+ const after=translatedText(before);translatedNodes.set(n,after);if(after!==before)n.nodeValue=after;
+}
 function translateTree(root){
  if(S?.language!=="en"||!root||!document.createTreeWalker)return;
  const skip=el=>el?.closest?.("textarea,script,style,[data-no-i18n]");
  const walk=document.createTreeWalker(root,4);
- let n;while((n=walk.nextNode())){if(skip(n.parentElement))continue;const a=translatedText(n.nodeValue);if(a!==n.nodeValue)n.nodeValue=a;}
+ let n;while((n=walk.nextNode()))translateNode(n);
  const nodes=[...(root.matches?.("[title],[aria-label],[placeholder],[label]")?[root]:[]),...(root.querySelectorAll?.("[title],[aria-label],[placeholder],[label]")||[])];
- for(const el of nodes){if(skip(el))continue;for(const attr of ["title","aria-label","placeholder","label"]){if(el.hasAttribute(attr)){const before=el.getAttribute(attr),after=translatedText(before);if(before!==after)el.setAttribute(attr,after);}}}
+ for(const el of nodes){if(skip(el))continue;const done=translatedAttrs.get(el)||{};for(const attr of ["title","aria-label","placeholder","label"]){if(el.hasAttribute(attr)){const before=el.getAttribute(attr);if(done[attr]===before)continue;const after=translatedText(before);done[attr]=after;if(before!==after)el.setAttribute(attr,after);}}translatedAttrs.set(el,done);}
 }
 function switchLanguage(lang){if(!["pl","en"].includes(lang))return;S.language=lang;persist();closeModal();render();}
 function applyLocale(){
  if(document.documentElement)document.documentElement.lang=S.language==="en"?"en":"pl";
+ $("nav").setAttribute?.("aria-label",S.language==="en"?"Navigation":"Nawigacja");$("modal").setAttribute?.("aria-label",S.language==="en"?"Details":"Szczegóły");
  const f=document.querySelector(".foot");if(f)f.innerHTML='RKF MGMT OS <span>rev '+C.version+' · '+(S.language==="en"?"local demo":"demonstrator lokalny")+'</span>';
  translateTree($("nav"));translateTree($("top"));translateTree($("content"));
 }
@@ -293,17 +300,17 @@ function statusMoveOp(x,to){
 }
 function requestBoard(xs){
  const k=kanbanState(),f=currentFlow(),key=activeFlowKey(),columns=flowColumns();
- const toolbar='<div class="kbtop"><label class="kbflow">'+esc("Przebieg")+'<select class="control" data-filter="kanbanFlow" aria-label="Przebieg Kanban">'+opt([["status","Status realizacji"],...k.flows.map(q=>[q.id,q.title])],key)+'</select></label>'+btn("Zarządzaj przebiegami","flows","","outline small")+(f?btn("+ Kolumna","addLane","","outline small"):"")+'<div class="fine kbhelp">'+(f?"Własne etapy organizacyjne · status realizacji pozostaje niezależny.":"Przeciągnij karty, aby zmienić status zgodnie z regułami procesu.")+'</div></div>';
+ const toolbar='<div class="kbtop"><label class="kbflow">'+esc("Przebieg")+'<select class="control" data-filter="kanbanFlow" aria-label="Przebieg Kanban">'+opt([["status","Status realizacji"]],key)+k.flows.map(q=>'<option data-no-i18n value="'+esc(q.id)+'" '+(q.id===key?"selected":"")+'>'+esc(q.title)+'</option>').join("")+'</select></label>'+btn("Zarządzaj przebiegami","flows","","outline small")+(f?btn("+ Kolumna","addLane","","outline small"):"")+'<div class="fine kbhelp">'+(f?"Własne etapy organizacyjne · status realizacji pozostaje niezależny.":"Przeciągnij karty, aby zmienić status zgodnie z regułami procesu.")+'</div></div>';
  return toolbar+'<div class="kanban request-kanban" aria-label="Tablica Kanban">'+columns.map(c=>{
   const arr=kanbanOrder(xs.filter(x=>cardLane(x,f)===c.id),key,c.id);
-  return '<section class="lane kb-lane" data-lane="'+esc(c.id)+'" aria-label="'+esc(c.title)+'"><h3><span class="kb-lane-title" '+(f&&!c.systemLabel?'data-no-i18n':"")+'>'+(!f?'<span class="dot '+esc(c.color)+'"></span>':"")+esc(c.title)+'</span><span class="pill gray">'+arr.length+'</span></h3><div class="kb-stack">'+arr.map(x=>'<article draggable="true" class="taskcard kb-card" data-card="'+esc(x.id)+'" data-open="'+esc(x.id)+'" role="group" aria-label="'+esc(x.title)+'"><div class="flex between"><span class="fine">'+esc(x.id)+'</span>'+pill(x.priority,x.priority==="Krytyczny"?"red":"gray")+'</div><button class="kb-title" data-open="'+esc(x.id)+'">'+esc(x.title)+'</button><div class="kb-owner"><span class="portrait tone'+(C.teams.indexOf(person(x.owner)?.team)%7)+'">'+esc(nameOf(x.owner).split(" ").map(w=>w[0]).join(""))+'</span><span>'+esc(nameOf(x.owner))+'<small>'+esc(x.team)+'</small></span></div>'+(x.status==="blocked"?'<div class="fine kb-block">Blokada u: '+esc(nameOf(blockHolder(x)))+'</div>':"")+'<div class="fine">'+dueText(x)+'</div>'+pp(x.progress)+'<div class="flex between"><span class="fine">'+cap(x.progress)+'%</span>'+st(x)+'</div><div>'+tags(x)+'</div><button class="kb-move" data-action="moveCard" data-id="'+esc(x.id)+'">Przenieś do… <span aria-hidden="true">↗</span></button></article>').join("")+(arr.length?"":'<div class="kb-empty">Upuść kartę tutaj</div>')+'</div></section>';
+  return '<section class="lane kb-lane" data-lane="'+esc(c.id)+'" aria-label="'+esc(c.title)+'"><h3><span class="kb-lane-title" '+(f&&!c.systemLabel?'data-no-i18n':"")+'>'+(!f?'<span class="dot '+esc(c.color)+'"></span>':"")+esc(c.title)+'</span><span class="pill gray">'+arr.length+'</span></h3><div class="kb-stack">'+arr.map(x=>'<article draggable="true" class="taskcard kb-card" data-card="'+esc(x.id)+'" data-open="'+esc(x.id)+'" role="group" aria-label="'+esc(x.title)+'"><div class="flex between"><span class="fine">'+esc(x.id)+'</span>'+pill(x.priority,x.priority==="Krytyczny"?"red":"gray")+'</div><button class="kb-title" data-no-i18n data-open="'+esc(x.id)+'">'+esc(x.title)+'</button><div class="kb-owner"><span class="portrait tone'+(C.teams.indexOf(person(x.owner)?.team)%7)+'">'+esc(nameOf(x.owner).split(" ").map(w=>w[0]).join(""))+'</span><span>'+esc(nameOf(x.owner))+'<small>'+esc(x.team)+'</small></span></div>'+(x.status==="blocked"?'<div class="fine kb-block">Blokada u: '+esc(nameOf(blockHolder(x)))+'</div>':"")+'<div class="fine">'+dueText(x)+'</div>'+pp(x.progress)+'<div class="flex between"><span class="fine">'+cap(x.progress)+'%</span>'+st(x)+'</div><div>'+tags(x)+'</div><button class="kb-move" data-action="moveCard" data-id="'+esc(x.id)+'">Przenieś do… <span aria-hidden="true">↗</span></button></article>').join("")+(arr.length?"":'<div class="kb-empty">Upuść kartę tutaj</div>')+'</div></section>';
  }).join("")+'</div>';
 }
 function flowManager(){
  const k=kanbanState(),f=currentFlow();
  V.modal={type:"flows"};
- const rows=k.flows.map(q=>'<div class="kb-config-row"><button class="btn '+(q===f?"secondary":"outline")+'" data-action="chooseFlow" data-id="'+esc(q.id)+'">'+esc(q.title)+'</button>'+btn("Zmień nazwę","renameFlow",attr("id",q.id),"outline small")+'</div>').join("");
- const columns=f?'<h3 class="section">Kolumny przebiegu</h3>'+f.columns.map((c,i)=>'<div class="kb-config-row"><strong>'+esc(c.title)+'</strong><div class="flex">'+(i?btn("↑","laneUp",attr("id",c.id),'outline small'):"")+(i<f.columns.length-1?btn("↓","laneDown",attr("id",c.id),'outline small'):"")+btn("Zmień nazwę","renameLane",attr("id",c.id),'outline small')+(c.id!=="inbox"&&S.items.every(x=>f.placements[x.id]!==c.id)?btn("Usuń pustą kolumnę","removeLane",attr("id",c.id),"outline small"):"")+'</div></div>').join("")+btn("+ Kolumna","addLane","","outline small"):"";
+ const rows=k.flows.map(q=>'<div class="kb-config-row"><button class="btn '+(q===f?"secondary":"outline")+'" data-action="chooseFlow" data-no-i18n data-id="'+esc(q.id)+'">'+esc(q.title)+'</button>'+btn("Zmień nazwę","renameFlow",attr("id",q.id),"outline small")+'</div>').join("");
+ const columns=f?'<h3 class="section">Kolumny przebiegu</h3>'+f.columns.map((c,i)=>'<div class="kb-config-row"><strong '+(!c.systemLabel?"data-no-i18n":"")+'>'+esc(c.title)+'</strong><div class="flex">'+(i?btn("↑","laneUp",attr("id",c.id),'outline small'):"")+(i<f.columns.length-1?btn("↓","laneDown",attr("id",c.id),'outline small'):"")+btn("Zmień nazwę","renameLane",attr("id",c.id),'outline small')+(c.id!=="inbox"&&S.items.every(x=>f.placements[x.id]!==c.id)?btn("Usuń pustą kolumnę","removeLane",attr("id",c.id),"outline small"):"")+'</div></div>').join("")+btn("+ Kolumna","addLane","","outline small"):"";
  modal("Zarządzaj przebiegami",'<p class="small">Przebieg systemowy odzwierciedla status. Własny przebieg pozwala uporządkować te same requesty w dodatkowych kolumnach. Zmiany są zapisywane lokalnie.</p><div class="kb-config-row">'+btn("Status realizacji","chooseFlow",attr("id","status"),f?"outline":"secondary")+'</div>'+rows+btn("+ Nowy przebieg","newFlow","","")+columns,btn("Gotowe","close","",""));
 }
 function flowForm(action,id){
@@ -334,7 +341,7 @@ function moveCardForm(id){
  V.modal={type:"kanbanMove",id};
  modal("Przenieś kartę",'<p class="small">'+esc(x.id+" · "+x.title)+'</p><div class="kb-destinations">'+columns.map(c=>{
   const here=c.id===from,allowed=f||statusMoveOp(x,c.id);
-  return '<button class="btn outline" data-action="moveTo" data-id="'+esc(x.id)+'" data-dest="'+esc(c.id)+'" '+(here||!allowed?"disabled":"")+'>'+esc(c.title)+(here?" · aktualna":"")+'</button>';
+  return '<button class="btn outline" data-action="moveTo" data-id="'+esc(x.id)+'" data-dest="'+esc(c.id)+'" '+(here||!allowed?"disabled":"")+'>'+'<span '+(f&&!c.systemLabel?'data-no-i18n':'')+'>'+esc(c.title)+'</span>'+(here?' · <span>aktualna</span>':'')+'</button>';
  }).join("")+'</div>'+(f?"":'<p class="fine">Dostępne są wyłącznie przejścia zgodne z aktualnym statusem i odpowiedzialnością.</p>'),btn("Anuluj","close","","outline"));
 }
 function moveKanban(id,to,before=null){
@@ -625,7 +632,7 @@ document.addEventListener("keydown",e=>{
  if(e.key==="Tab"&&!$("overlay").hidden){const focusable=[...$("modal").querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]')];if(focusable.length){let first=focusable[0],last=focusable.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}}
 });
 persist();render();
- if(typeof MutationObserver!=="undefined"){const observer=new MutationObserver(records=>{if(S.language!=="en")return;for(const r of records){if(r.type==="characterData"){const el=r.target.parentElement;if(el&&!el.closest("textarea,script,style,[data-no-i18n]")){const next=translatedText(r.target.nodeValue);if(next!==r.target.nodeValue)r.target.nodeValue=next;}}else{for(const node of r.addedNodes){if(node.nodeType===1)translateTree(node);else if(node.nodeType===3&&node.parentElement&&!node.parentElement.closest("textarea,script,style,[data-no-i18n]")){const next=translatedText(node.nodeValue);if(next!==node.nodeValue)node.nodeValue=next;}}}}});observer.observe(document.body,{subtree:true,childList:true,characterData:true});}
+ if(typeof MutationObserver!=="undefined"){const observer=new MutationObserver(records=>{if(S.language!=="en")return;for(const r of records){if(r.type==="characterData")translateNode(r.target);else for(const node of r.addedNodes){if(node.nodeType===1)translateTree(node);else if(node.nodeType===3)translateNode(node);}}});observer.observe(document.body,{subtree:true,childList:true,characterData:true});}
 
 }
 startRKF().catch(error=>{console.error(error);document.getElementById("content").textContent="Nie udało się otworzyć demonstratora. Odśwież stronę lub sprawdź połączenie z GitHub Pages.";});
