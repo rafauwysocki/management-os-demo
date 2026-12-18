@@ -4,10 +4,10 @@ const C=window.MOS_CONFIG,{iso,stamp}=window.MOS_UTIL,$=id=>document.getElementB
 const esc=v=>String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;");
 const cap=(n,min=0,max=100)=>Math.max(min,Math.min(max,Number(n)||0));
 const num=v=>v===""||v===null||v===undefined?null:Number.isFinite(Number(v))?Number(v):null;
-const fmtNum=(n,d=0)=>n===null||n===undefined||!Number.isFinite(Number(n))?"—":new Intl.NumberFormat("pl-PL",{maximumFractionDigits:d}).format(n);
-const money=n=>n===null||n===undefined?"—":fmtNum(n)+" zł";
-const fmtDate=d=>d?new Date(d.length===10?d+"T12:00:00":d).toLocaleDateString("pl-PL",{day:"2-digit",month:"short",year:"numeric"}):"—";
-const shortDate=d=>d?new Date(d+"T12:00:00").toLocaleDateString("pl-PL",{day:"2-digit",month:"short"}):"—";
+const fmtNum=(n,d=0)=>n===null||n===undefined||!Number.isFinite(Number(n))?"—":new Intl.NumberFormat(locale(),{maximumFractionDigits:d}).format(n);
+const money=n=>n===null||n===undefined?"—":fmtNum(n)+(S?.language==="en"?" PLN":" zł");
+const fmtDate=d=>d?new Date(d.length===10?d+"T12:00:00":d).toLocaleDateString(locale(),{day:"2-digit",month:"short",year:"numeric"}):"—";
+const shortDate=d=>d?new Date(d+"T12:00:00").toLocaleDateString(locale(),{day:"2-digit",month:"short"}):"—";
 const parseDay=d=>Date.parse(String(d).slice(0,10)+"T00:00:00Z");
 const days=(a,b)=>Math.max(0,Math.floor((parseDay(b)-parseDay(a))/86400000));
 const elapsed=(a,b)=>Math.max(0,(new Date(b)-new Date(a))/86400000);
@@ -162,7 +162,7 @@ const sideGroups=[
 const pageName=k=>sideGroups.flatMap(g=>g[1]).find(x=>x[0]===k)?.[2]||"Start";
 function persist(){try{localStorage.setItem(C.key,JSON.stringify(S));storageOk=true;}catch(e){storageOk=false;toast("Nie udało się zapisać lokalnie. Dane bieżącej sesji pozostają w pamięci.");}}
 let toastTimer;
-function toast(message){const t=$("toast");t.textContent=message;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),3100);}
+function toast(message){const t=$("toast");t.textContent=S?.language==="en"?translatedText(message):message;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),3100);}
 function item(id){return S.items.find(x=>x.id===id);}
 function goal(id){return S.goals.find(x=>x.id===id);}
 function log(x,text){(x.events||(x.events=[])).push({at:now(),text,actor:me().id});}
@@ -176,13 +176,64 @@ function roi(x){return num(x.investment)!==null&&Number(x.investment)>0&&num(x.b
 function estimate(x){return num(S.settings?.estimateRules?.[x.category]);}
 function goalProgress(id,stack=new Set(),data=S){if(stack.has(id))return{progress:0,total:0,valid:false};const next=new Set(stack);next.add(id);const gs=data.goals.filter(x=>x.parent===id).map(x=>{const r=goalProgress(x.id,next,data);return{weight:num(x.weight)||0,progress:r.progress,valid:r.valid};});const ts=data.items.filter(x=>x.goalId===id&&x.status!=="rejected").map(x=>({weight:num(x.weight)||0,progress:cap(x.progress),valid:true}));const all=[...gs,...ts],total=all.reduce((a,x)=>a+x.weight,0);return {total,progress:all.reduce((a,x)=>a+x.weight*x.progress/100,0),valid:all.length>0&&Math.abs(total-100)<.01&&all.every(x=>x.valid)};}
 function metric(label,value,detail,kind="blue"){return '<div class="card metric '+kind+'"><div class="label">'+esc(label)+'</div><div class="big">'+esc(value)+'</div><small>'+esc(detail)+'</small></div>';}
+const locale=()=>S?.language==="en"?"en-US":"pl-PL";
+const EN=window.RKF_EN||{};
+function translatedText(value){
+ const t=String(value),trim=t.trim();if(!trim)return t;
+ const exact=Object.hasOwn(EN,trim)?EN[trim]:null;if(exact)return t.replace(trim,exact);
+ let out=trim;
+ // Translate system-generated dynamic labels, preserving embedded names/IDs and free-text notes.
+ const rules=[
+ [/^Zmień profil: /,"Switch profile: "],[/^Rozwiń lub zwiń /,"Expand or collapse "],
+ [/^Aktualny opiekun blokady: /,"Current blocker owner: "],[/^Blokada u: /,"Blocker owner: "],
+ [/^Blokada jest u (.*)\. Odblokowanie lub przekazanie należy do tej osoby\.$/,"Blocker owner: $1. Only this person can resolve or transfer it."],
+ [/^Blokadą zarządza /,"Blocker is managed by "],[/^Blokada jest u /,"Blocker owner: "],
+ [/^Wysyła: /,"Sent by: "],[/^Przekazuje: /,"Transferred by: "],[/^Obecny adresat: /,"Current recipient: "],[/^Rejestruje: /,"Recorded by: "],
+ [/^Eskalacja(?=[: →])/,"Escalation"],[/^Delegowano blokadę: /,"Blocker delegated: "],[/^Odblokowano · decyzja: /,"Unblocked · decision by: "],
+ [/^Zgłoszono blokadę: /,"Blocker reported: "],[/^Przekazano: /,"Transferred: "],[/^Zakończono: /,"Completed: "],[/^Odrzucono: /,"Rejected: "],
+ [/^Ponownie otwarto: /,"Reopened: "],[/^Przekazano rezultat do potwierdzenia: /,"Outcome submitted for confirmation: "],
+ [/^Utworzono temat dla /,"Item created for "],[/^Utworzono (?=[TRDI]-)/,"Created "],[/^Propozycja terminu /,"Proposed deadline "],
+ [/^Oczekujące zależności: /,"Pending dependencies: "],[/^Inicjatywa: /,"Initiative: "],
+ [/^Edytuj (?=[TRDIG]-)/,"Edit "],[/^Strategia · /,"Strategy · "],[/^Przegląd (?=\d)/,"Review "],[/^Migawka (?=\d)/,"Snapshot "],
+ [/^Postęp prac: /,"Work progress: "],[/^Cel firmy · /,"Company objective · "],[/^Bieżący: /,"Current: "],[/^Cel: /,"Target: "],
+ [/^Suma wag bezpośrednich: /,"Sum of direct weights: "],[/^KPI bieżący: /,"Current KPI: "],
+ [/^Od: /,"From: "],[/^Przełożony: /,"Manager: "],[/^\+ (.+)$/,"+ $1"],
+ [/^(\d+) zdarzeń$/,"$1 events"],[/^(\d+) tematów$/,"$1 items"],[/^(\d+) w realizacji$/,"$1 in progress"],[/^(\d+) dni blokady$/,"$1 days blocked"],[/^(\d+) dni$/,"$1 days"],
+ [/^(\d+) z (\d+) z wyceną$/,"$1 of $2 estimated"],[/^(\d+) blokad z wyceną$/,"$1 blockers with estimates"],[/^(\d+) przyjętych tematów$/,"$1 accepted items"],
+ [/^(\d+) z (\d+) zakończonych$/,"$1 of $2 completed"],[/^(\d+) zakończonych decyzji$/,"$1 completed decisions"],[/^(\d+) zakończonych$/,"$1 completed"],
+ [/^(\d+) niezakończonych$/,"$1 incomplete"],[/^(\d+) aktywne$/,"$1 active"],[/^(\d+) blokady$/,"$1 blocked"],[/^(\d+) oczekuje$/,"$1 waiting"],[/^(\d+) bez normy$/,"$1 without estimate"],
+ [/^(\d+[.,]?\d*)% wagi$/,"$1% weight"],[/^Waga (.+)$/,"Weight $1"],[/^waga (.+)$/,"weight $1"],[/^Inicjatywy: /,"Initiatives: "],[/^Zadania i tematy: /,"Tasks and items: "],[/^wynik częściowy: /,"partial progress: "],
+ [/^koszt potwierdzony: /,"confirmed cost: "],[/^norma demo$/,"demo rule"],[/^(.+) \(RBG\)$/,"$1 (labor hours)"],[/^(.+) RBG$/,"$1 labor hours"],[/^([\d.,\s]+) zł$/,"$1 PLN"]
+ ];
+ // Compound UI labels are split on their actual presentation delimiter.
+ function segment(str){if(Object.hasOwn(EN,str))return EN[str];for(const [r,repl] of rules){if(r.test(str)){const v=str.replace(r,repl);if(v!==str)return v;}}return str;}
+ out=trim.split(" · ").map(segment).join(" · ");
+ if(out===trim)out=segment(trim);
+ if(out!==trim)return t.replace(trim,out);
+ return t;
+}
+function translateTree(root){
+ if(S?.language!=="en"||!root||!document.createTreeWalker)return;
+ const skip=el=>el?.closest?.("textarea,script,style,[data-no-i18n]");
+ const walk=document.createTreeWalker(root,4);
+ let n;while((n=walk.nextNode())){if(skip(n.parentElement))continue;const a=translatedText(n.nodeValue);if(a!==n.nodeValue)n.nodeValue=a;}
+ const nodes=[...(root.matches?.("[title],[aria-label],[placeholder],[label]")?[root]:[]),...(root.querySelectorAll?.("[title],[aria-label],[placeholder],[label]")||[])];
+ for(const el of nodes){if(skip(el))continue;for(const attr of ["title","aria-label","placeholder","label"]){if(el.hasAttribute(attr)){const before=el.getAttribute(attr),after=translatedText(before);if(before!==after)el.setAttribute(attr,after);}}}
+}
+function switchLanguage(lang){if(!["pl","en"].includes(lang))return;S.language=lang;persist();closeModal();render();}
+function applyLocale(){
+ if(document.documentElement)document.documentElement.lang=S.language==="en"?"en":"pl";
+ const f=document.querySelector(".foot");if(f)f.innerHTML='RKF MGMT OS <span>rev '+C.version+' · '+(S.language==="en"?"local demo":"demonstrator lokalny")+'</span>';
+ translateTree($("nav"));translateTree($("top"));translateTree($("content"));
+}
+
 function head(title,subtitle,actions=""){return '<div class="pagehead"><div><div class="eyebrow">'+esc(pageName(V.page))+'</div><h1>'+esc(title)+'</h1><p>'+esc(subtitle)+'</p></div><div class="flex">'+actions+'</div></div>';}
 function nav(){
  $("nav").innerHTML='<div class="logo"><div class="mark"></div><div><strong>RKF MGMT OS</strong><small>REV '+C.version+'</small></div></div>'+sideGroups.map(([g,rows])=>'<div class="navgroup">'+g+'</div>'+rows.map(([k,ic,t])=>'<button class="navbtn '+(V.page===k?"active":"")+'" '+route(k)+'><span class="navico" aria-hidden="true">'+ic+'</span>'+esc(t)+'</button>').join("")).join("")+'<div class="navbottom"><strong>DEMO · '+C.version+'</strong><br>Dane fikcyjne, zapis w przeglądarce.<br>Brak kont i połączenia z iTech.</div>';
- $("top").innerHTML='<div class="topleft">'+btn("☰","menu",'aria-label="Otwórz menu"',"outline icon hamburger")+'<div class="topcrumb">RKF MGMT OS / <strong>'+esc(pageName(V.page))+'</strong></div></div><div class="topright"><div class="today">'+esc(new Date().toLocaleDateString("pl-PL",{weekday:"long",day:"numeric",month:"long"}))+'</div><span class="demo">● DANE DEMO</span><form id="globalSearch" class="searchtop"><span aria-hidden="true">⌕</span><input name="search" type="search" aria-label="Wyszukaj tematy" placeholder="Szukaj tematów" value="'+esc(V.query)+'"></form>'+btn("?","help",'aria-label="Pomoc"',"outline icon")+switcher()+'</div>';
+ $("top").innerHTML='<div class="topleft">'+btn("☰","menu",'aria-label="Otwórz menu"',"outline icon hamburger")+'<div class="topcrumb">RKF MGMT OS / <strong>'+esc(pageName(V.page))+'</strong></div></div><div class="topright"><div class="today">'+esc(new Date().toLocaleDateString(locale(),{weekday:"long",day:"numeric",month:"long"}))+'</div><span class="demo">● DANE DEMO</span><form id="globalSearch" class="searchtop"><span aria-hidden="true">⌕</span><input name="search" type="search" aria-label="Wyszukaj tematy" placeholder="Szukaj tematów" value="'+esc(V.query)+'"></form>'+btn("?","help",'aria-label="Pomoc"',"outline icon")+'<div class="lang-switch" aria-label="Język"><button data-action="setLang" data-id="pl" aria-pressed="'+(S.language!=="en")+'">PL</button><button data-action="setLang" data-id="en" aria-pressed="'+(S.language==="en")+'">EN</button></div>'+switcher()+'</div>';
 }
 function go(k,keep=false){if(!sideGroups.flatMap(x=>x[1]).some(x=>x[0]===k))return;V.page=k;if(!keep){V.query="";V.scope="all";V.status="all";V.mode="list";}document.body.classList.remove("nav-open");$("nav")?.classList.remove("open");document.querySelector(".tabscrim")?.classList.remove("open");render();window.scrollTo({top:0,behavior:"instant"});}
-function render(){nav();const views={dashboard,day,requests:()=>itemsView("request"),tasks:()=>itemsView("task"),timeline,strategy,decisions,map:dependencyMap,analytics,knowledge,review,help};$("content").innerHTML=(views[V.page]||dashboard)();if(!storageOk)$("content").insertAdjacentHTML("afterbegin",'<div class="approval">Zapis lokalny niedostępny lub uszkodzony. Dane tej sesji mogą zniknąć po odświeżeniu.</div>');}
+function render(){nav();const views={dashboard,day,requests:()=>itemsView("request"),tasks:()=>itemsView("task"),timeline,strategy,decisions,map:dependencyMap,analytics,knowledge,review,help};$("content").innerHTML=(views[V.page]||dashboard)();if(!storageOk)$("content").insertAdjacentHTML("afterbegin",'<div class="approval">Zapis lokalny niedostępny lub uszkodzony. Dane tej sesji mogą zniknąć po odświeżeniu.</div>');applyLocale();}
 function teamSelect(){return '<select class="control" data-filter="team" aria-label="Zespół">'+opt([["all","Wszystkie zespoły"],...C.teams],V.team)+'</select>';}
 function row(x,end=""){return '<div class="itemrow" role="button" tabindex="0" data-open="'+esc(x.id)+'"><span class="dot '+status(x)[1]+'"></span><div class="rowmain"><strong>'+esc(x.title)+'</strong><div class="fine">'+esc(x.id)+' · '+esc(nameOf(x.owner))+' · '+esc(x.team)+'</div></div><div class="rowend">'+(end||st(x))+'</div></div>';}
 function rows(list,fn){return list.length?list.map(x=>row(x,fn?fn(x):"")).join(""):empty("Brak tematów w tym widoku");}
@@ -202,10 +253,110 @@ function day(){
 function filterItems(kind){return S.items.filter(wanted).filter(x=>V.scope==="all"||(V.scope==="mine"?mine(x):x.author===me().id)).filter(x=>kind==="all"||x.kind===kind).filter(x=>V.status==="all"||x.status===V.status).filter(x=>!V.query||[x.title,x.description,x.result,x.id,x.team,x.source,nameOf(x.owner),nameOf(x.author),...(x.labels||[])].join(" ").toLowerCase().includes(V.query.toLowerCase()));}
 function itemsView(kind){
  let xs=filterItems(kind==="task"?"all":kind),title=kind==="request"?"Request Center":"Zadania i tematy",sub=kind==="request"?"Przyjmuj, uzgadniaj i śledź prośby między zespołami.":"Jeden rejestr działań, decyzji, pomysłów i requestów.";
- return head(title,sub,btn(kind==="request"?"+ Request":"+ Nowy temat","new",attr("kind",kind),""))+'<div class="toolbar">'+teamSelect()+'<select class="control" data-filter="scope" aria-label="Perspektywa">'+opt([["all","Wszyscy"],["mine","Przypisane do mnie"],["sent","Zgłoszone przeze mnie"]],V.scope)+'</select><select class="control" data-filter="status" aria-label="Status">'+opt([["all","Wszystkie statusy"],...Object.entries(C.statuses).map(([v,o])=>[v,o[0]])],V.status)+'</select><input class="control" type="search" data-filter="query" placeholder="Filtruj tytuł, etykietę…" value="'+esc(V.query)+'"><div class="seg">'+['list','board'].map(m=>'<button class="'+(V.mode===m?'active':'')+'" data-action="mode" data-mode="'+m+'">'+(m==="list"?"Lista":"Kanban")+'</button>').join("")+'</div><span class="fine right">'+xs.length+' tematów</span></div>'+(V.mode==="board"?board(xs):itemsTable(xs));
+ return head(title,sub,btn(kind==="request"?"+ Request":"+ Nowy temat","new",attr("kind",kind),""))+'<div class="toolbar">'+teamSelect()+'<select class="control" data-filter="scope" aria-label="Perspektywa">'+opt([["all","Wszyscy"],["mine","Przypisane do mnie"],["sent","Zgłoszone przeze mnie"]],V.scope)+'</select><select class="control" data-filter="status" aria-label="Status">'+opt([["all","Wszystkie statusy"],...Object.entries(C.statuses).map(([v,o])=>[v,o[0]])],V.status)+'</select><input class="control" type="search" data-filter="query" placeholder="Filtruj tytuł, etykietę…" value="'+esc(V.query)+'"><div class="seg">'+['list','board'].map(m=>'<button class="'+(V.mode===m?'active':'')+'" data-action="mode" data-mode="'+m+'">'+(m==="list"?"Lista":"Kanban")+'</button>').join("")+'</div><span class="fine right">'+xs.length+' tematów</span></div>'+(V.mode==="board"?(kind==="request"?requestBoard(xs):board(xs)):itemsTable(xs));
 }
 function itemsTable(xs){return xs.length?'<div class="tablewrap"><table><thead><tr><th>Temat</th><th>Status</th><th>Odpowiedzialność</th><th>Priorytet</th><th>Termin</th><th>Postęp</th><th>RBG*</th></tr></thead><tbody>'+xs.map(x=>'<tr data-id="'+esc(x.id)+'" data-open="'+esc(x.id)+'" tabindex="0"><td><strong>'+esc(x.title)+'</strong><span class="fine">'+esc(x.id)+' · '+esc(labelOf(x))+'</span><div>'+tags(x)+'</div></td><td>'+st(x)+(waiting(x).length?'<div class="fine" style="margin-top:5px">Oczekuje na zależność</div>':"")+'</td><td><b>'+esc(nameOf(x.owner))+'</b><div class="fine">'+esc(x.team+" · "+x.role)+'</div></td><td>'+pill(x.priority,x.priority==="Krytyczny"?"red":x.priority==="Wysoki"?"amber":"gray")+'</td><td>'+dueText(x)+'</td><td><strong>'+cap(x.progress)+'%</strong>'+pp(x.progress)+'</td><td>'+fmtNum(estimate(x),1)+'</td></tr>').join("")+'</tbody></table></div><p class="fine">* Oszacowanie demonstracyjne według kategorii, nie ewidencja faktycznego czasu pracy.</p>':empty("Nie znaleziono tematów");
 }
+const kanbanStatusColumns=()=>Object.entries(C.statuses).map(([id,[title,color]])=>({id,title,color}));
+function kanbanState(){
+ if(!S.kanban)S.kanban={flows:[],orders:{},selected:"status"};
+ return S.kanban;
+}
+function currentFlow(){const k=kanbanState();return k.flows.find(f=>f.id===k.selected)||null;}
+function activeFlowKey(){return currentFlow()?.id||"status";}
+function flowColumns(){return currentFlow()?.columns||kanbanStatusColumns();}
+function cardLane(x,f=currentFlow()){return f?f.columns.find(c=>c.id===f.placements[x.id])?.id||"inbox":x.status;}
+function kanbanOrder(xs,key,lane){
+ const order=kanbanState().orders[key]?.[lane]||[],index=new Map(order.map((id,i)=>[id,i]));
+ return [...xs].sort((a,b)=>(index.get(a.id)??1e9)-(index.get(b.id)??1e9));
+}
+function placeOrder(x,key,lane,before){
+ const k=kanbanState(),f=currentFlow();
+ k.orders[key]||={};
+ const rows=kanbanOrder(S.items.filter(t=>t.kind==="request"&&cardLane(t,f)===lane&&t.id!==x.id),key,lane).map(t=>t.id);
+ const i=rows.indexOf(before);rows.splice(i<0?rows.length:i,0,x.id);k.orders[key][lane]=rows;
+}
+function statusMoveOp(x,to){
+ const from=x.status;
+ if(from===to)return "";
+ if(from==="new"){if(to==="accepted")return"accept";if(to==="rejected")return"reject";}
+ if(from==="accepted"&&to==="in_progress")return"start";
+ if(["accepted","in_progress"].includes(from)){
+  if(to==="blocked")return"block";
+  if(to===(x.confirmClose?"review":"done"))return"finish";
+ }
+ if(from==="blocked"&&to==="in_progress"&&holdsBlock(x))return"unblock";
+ if(from==="review"&&to==="done")return"confirm";
+ if(["review","done"].includes(from)&&to==="in_progress")return"reopen";
+ if(from==="rejected"&&to==="new")return"reopen";
+ return null;
+}
+function requestBoard(xs){
+ const k=kanbanState(),f=currentFlow(),key=activeFlowKey(),columns=flowColumns();
+ const toolbar='<div class="kbtop"><label class="kbflow">'+esc("Przebieg")+'<select class="control" data-filter="kanbanFlow" aria-label="Przebieg Kanban">'+opt([["status","Status realizacji"],...k.flows.map(q=>[q.id,q.title])],key)+'</select></label>'+btn("Zarządzaj przebiegami","flows","","outline small")+(f?btn("+ Kolumna","addLane","","outline small"):"")+'<div class="fine kbhelp">'+(f?"Własne etapy organizacyjne · status realizacji pozostaje niezależny.":"Przeciągnij karty, aby zmienić status zgodnie z regułami procesu.")+'</div></div>';
+ return toolbar+'<div class="kanban request-kanban" aria-label="Tablica Kanban">'+columns.map(c=>{
+  const arr=kanbanOrder(xs.filter(x=>cardLane(x,f)===c.id),key,c.id);
+  return '<section class="lane kb-lane" data-lane="'+esc(c.id)+'" aria-label="'+esc(c.title)+'"><h3><span class="kb-lane-title" '+(f&&!c.systemLabel?'data-no-i18n':"")+'>'+(!f?'<span class="dot '+esc(c.color)+'"></span>':"")+esc(c.title)+'</span><span class="pill gray">'+arr.length+'</span></h3><div class="kb-stack">'+arr.map(x=>'<article draggable="true" class="taskcard kb-card" data-card="'+esc(x.id)+'" data-open="'+esc(x.id)+'" role="group" aria-label="'+esc(x.title)+'"><div class="flex between"><span class="fine">'+esc(x.id)+'</span>'+pill(x.priority,x.priority==="Krytyczny"?"red":"gray")+'</div><button class="kb-title" data-open="'+esc(x.id)+'">'+esc(x.title)+'</button><div class="kb-owner"><span class="portrait tone'+(C.teams.indexOf(person(x.owner)?.team)%7)+'">'+esc(nameOf(x.owner).split(" ").map(w=>w[0]).join(""))+'</span><span>'+esc(nameOf(x.owner))+'<small>'+esc(x.team)+'</small></span></div>'+(x.status==="blocked"?'<div class="fine kb-block">Blokada u: '+esc(nameOf(blockHolder(x)))+'</div>':"")+'<div class="fine">'+dueText(x)+'</div>'+pp(x.progress)+'<div class="flex between"><span class="fine">'+cap(x.progress)+'%</span>'+st(x)+'</div><div>'+tags(x)+'</div><button class="kb-move" data-action="moveCard" data-id="'+esc(x.id)+'">Przenieś do… <span aria-hidden="true">↗</span></button></article>').join("")+(arr.length?"":'<div class="kb-empty">Upuść kartę tutaj</div>')+'</div></section>';
+ }).join("")+'</div>';
+}
+function flowManager(){
+ const k=kanbanState(),f=currentFlow();
+ V.modal={type:"flows"};
+ const rows=k.flows.map(q=>'<div class="kb-config-row"><button class="btn '+(q===f?"secondary":"outline")+'" data-action="chooseFlow" data-id="'+esc(q.id)+'">'+esc(q.title)+'</button>'+btn("Zmień nazwę","renameFlow",attr("id",q.id),"outline small")+'</div>').join("");
+ const columns=f?'<h3 class="section">Kolumny przebiegu</h3>'+f.columns.map((c,i)=>'<div class="kb-config-row"><strong>'+esc(c.title)+'</strong><div class="flex">'+(i?btn("↑","laneUp",attr("id",c.id),'outline small'):"")+(i<f.columns.length-1?btn("↓","laneDown",attr("id",c.id),'outline small'):"")+btn("Zmień nazwę","renameLane",attr("id",c.id),'outline small')+(c.id!=="inbox"&&S.items.every(x=>f.placements[x.id]!==c.id)?btn("Usuń pustą kolumnę","removeLane",attr("id",c.id),"outline small"):"")+'</div></div>').join("")+btn("+ Kolumna","addLane","","outline small"):"";
+ modal("Zarządzaj przebiegami",'<p class="small">Przebieg systemowy odzwierciedla status. Własny przebieg pozwala uporządkować te same requesty w dodatkowych kolumnach. Zmiany są zapisywane lokalnie.</p><div class="kb-config-row">'+btn("Status realizacji","chooseFlow",attr("id","status"),f?"outline":"secondary")+'</div>'+rows+btn("+ Nowy przebieg","newFlow","","")+columns,btn("Gotowe","close","",""));
+}
+function flowForm(action,id){
+ const f=currentFlow(),q=kanbanState().flows.find(x=>x.id===id),c=f?.columns.find(x=>x.id===id);
+ V.modal={type:"flowform",action,id};
+ let title=action==="newFlow"?"Nowy przebieg":action==="addLane"?"Nowa kolumna":"Zmień nazwę";
+ modal(title,'<form id="flowForm" class="formgrid"><label class="full">Nazwa *<input name="name" required maxlength="45" value="'+esc(q?.title||c?.title||"")+'"></label><div class="error full" id="formError"></div></form>',btn("Anuluj","flows","","outline")+'<button type="submit" form="flowForm" class="btn">Zapisz</button>');
+}
+function saveFlow(form){
+ const name=String(new FormData(form).get("name")||"").trim(),m=V.modal,k=kanbanState(),f=currentFlow();
+ if(!name)return;
+ const uid=()=>"kb-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
+ if(m.action==="newFlow"){
+  if(k.flows.some(q=>q.title.toLowerCase()===name.toLowerCase())){$("formError").textContent="Przebieg o tej nazwie już istnieje.";return;}
+  const q={id:uid(),title:name,columns:[{id:"inbox",title:"Do uporządkowania",systemLabel:true},{id:uid(),title:"Do uzgodnienia",systemLabel:true},{id:uid(),title:"Do obserwacji",systemLabel:true}],placements:{}};
+  k.flows.push(q);k.selected=q.id;
+ }else if(m.action==="renameFlow"){const q=k.flows.find(q=>q.id===m.id);if(q)q.title=name}
+ else if(f){
+  if(f.columns.some(c=>c.id!==m.id&&c.title.toLowerCase()===name.toLowerCase())){$("formError").textContent="Kolumna o tej nazwie już istnieje.";return;}
+  if(m.action==="addLane")f.columns.push({id:uid(),title:name});
+  if(m.action==="renameLane"){const c=f.columns.find(c=>c.id===m.id);if(c){c.title=name;c.systemLabel=false}}
+ }
+ persist();render();flowManager();
+}
+function moveCardForm(id){
+ const x=item(id);if(!x)return;
+ const f=currentFlow(),from=cardLane(x,f),columns=flowColumns();
+ V.modal={type:"kanbanMove",id};
+ modal("Przenieś kartę",'<p class="small">'+esc(x.id+" · "+x.title)+'</p><div class="kb-destinations">'+columns.map(c=>{
+  const here=c.id===from,allowed=f||statusMoveOp(x,c.id);
+  return '<button class="btn outline" data-action="moveTo" data-id="'+esc(x.id)+'" data-dest="'+esc(c.id)+'" '+(here||!allowed?"disabled":"")+'>'+esc(c.title)+(here?" · aktualna":"")+'</button>';
+ }).join("")+'</div>'+(f?"":'<p class="fine">Dostępne są wyłącznie przejścia zgodne z aktualnym statusem i odpowiedzialnością.</p>'),btn("Anuluj","close","","outline"));
+}
+function moveKanban(id,to,before=null){
+ const x=item(id),f=currentFlow(),key=activeFlowKey(),columns=flowColumns();if(!x||x.kind!=="request"||!columns.some(c=>c.id===to))return;
+ const from=cardLane(x,f);
+ if(from===to){if(before===id)return;placeOrder(x,key,to,before);persist();closeModal();render();return;}
+ if(f){
+  const old=columns.find(c=>c.id===from)?.title,newTitle=columns.find(c=>c.id===to)?.title;
+  f.placements[id]=to;placeOrder(x,key,to,before);
+  log(x,"Kanban · "+f.title+": "+old+" → "+newTitle);persist();closeModal();render();toast("Przeniesiono kartę");return;
+ }
+ const op=statusMoveOp(x,to);
+ if(!op){toast(x.status==="blocked"&&!holdsBlock(x)?"Blokadą zarządza "+nameOf(blockHolder(x)):"To przejście wymaga wcześniejszego etapu procesu.");return;}
+ showTransition(id,op,{key,lane:to,before});
+}
+let draggedRequest=null;
+function clearKanbanDrag(){draggedRequest=null;document.querySelectorAll(".kb-over,.kb-dragging,.kb-before").forEach(e=>e.classList.remove("kb-over","kb-dragging","kb-before"))}
+document.addEventListener("dragstart",e=>{const c=e.target.closest?.(".kb-card");if(!c)return;draggedRequest=c.dataset.card;e.dataTransfer.setData("text/plain",draggedRequest);e.dataTransfer.effectAllowed="move";c.classList.add("kb-dragging");});
+document.addEventListener("dragover",e=>{const lane=e.target.closest?.(".kb-lane");if(!lane||!draggedRequest)return;e.preventDefault();e.dataTransfer.dropEffect="move";document.querySelectorAll(".kb-over,.kb-before").forEach(el=>el.classList.remove("kb-over","kb-before"));lane.classList.add("kb-over");const card=e.target.closest(".kb-card");if(card&&card.dataset.card!==draggedRequest)card.classList.add("kb-before");});
+document.addEventListener("drop",e=>{const lane=e.target.closest?.(".kb-lane");if(!lane||!draggedRequest)return;e.preventDefault();const id=draggedRequest,to=lane.dataset.lane,before=e.target.closest(".kb-card")?.dataset.card;clearKanbanDrag();moveKanban(id,to,before);});
+document.addEventListener("dragend",clearKanbanDrag);
+
 function board(xs){let groups=[["Nowe",["new"]],["Przyjęte / w realizacji",["accepted","in_progress"]],["Zablokowane",["blocked"]],["Do potwierdzenia",["review"]],["Zakończone / odrzucone",["done","rejected"]]];return '<div class="kanban">'+groups.map(([name,ss])=>{let arr=xs.filter(x=>ss.includes(x.status));return '<section class="lane"><h3>'+esc(name)+' <span class="pill gray">'+arr.length+'</span></h3>'+arr.map(x=>'<article class="taskcard" data-open="'+esc(x.id)+'" role="button" tabindex="0"><div class="flex between"><span class="fine">'+esc(x.id)+'</span>'+pill(x.priority,x.priority==="Krytyczny"?"red":"gray")+'</div><h4>'+esc(x.title)+'</h4><div class="fine">'+esc(nameOf(x.owner))+' · '+dueText(x)+'</div>'+pp(x.progress)+'<div class="flex between"><span class="fine">'+cap(x.progress)+'%</span>'+st(x)+'</div><div>'+tags(x)+'</div></article>').join("")+(arr.length?"":'<div class="empty">Brak</div>')+'</section>';}).join("")+'</div>';}
 function timeline(){
  const tabs='<div class="seg">'+[["work","Zadania"],["strategic","Strategia"]].map(([key,title])=>'<button class="'+(V.track===key?'active':'')+'" data-action="track" data-id="'+key+'">'+title+'</button>').join("")+'</div>';
@@ -228,7 +379,7 @@ function strategy(){return portfolio()}
 function routingLog(xs){
  const open=xs.filter(x=>active(x)&&x.escalatedTo).sort((a,b)=>(b.escalatedAt||"").localeCompare(a.escalatedAt||""));
  const records=xs.flatMap(x=>(x.blockHistory||[]).map(b=>({x,b}))).sort((a,b)=>b.b.end.localeCompare(a.b.end));
- const events=records.map(({x,b})=>'<tr data-open="'+esc(x.id)+'" tabindex="0"><td>'+esc(x.id+" · "+x.title)+'<div class="fine">'+esc(b.result)+'</div></td><td>'+esc(b.blockHolderName||nameOf(b.blockHolder||b.escalatedTo))+'</td><td><strong>'+esc(b.decisionMakerName||"Brak danych")+'</strong></td><td>'+esc(b.recordedByName||"Brak danych")+'</td><td>'+esc(new Date(b.end).toLocaleString("pl-PL"))+'</td></tr>').join("");
+ const events=records.map(({x,b})=>'<tr data-open="'+esc(x.id)+'" tabindex="0"><td>'+esc(x.id+" · "+x.title)+'<div class="fine">'+esc(b.result)+'</div></td><td>'+esc(b.blockHolderName||nameOf(b.blockHolder||b.escalatedTo))+'</td><td><strong>'+esc(b.decisionMakerName||"Brak danych")+'</strong></td><td>'+esc(b.recordedByName||"Brak danych")+'</td><td>'+esc(new Date(b.end).toLocaleString(locale()))+'</td></tr>').join("");
  return '<div class="section">'+card("Otwarte eskalacje",open.length?open.map(x=>'<div class="itemrow" role="button" tabindex="0" data-open="'+esc(x.id)+'"><span class="dot red"></span><div class="rowmain"><strong>'+esc(x.id+" · "+x.title)+'</strong><div class="fine">'+esc(x.escalationNote||x.ownerNote)+'</div><div class="small">'+esc(nameOf(x.escalatedBy))+' → <b>'+esc(nameOf(x.escalatedTo))+'</b> · '+esc(person(x.escalatedTo)?.team)+'</div></div>'+st(x)+'</div>').join(""):empty("Brak otwartych eskalacji"))+'</div><div class="section">'+card("Decyzje o odblokowaniu",events?'<div class="tablewrap"><table><thead><tr><th>Temat i rozwiązanie</th><th>Opiekun blokady przy odblokowaniu</th><th>Decyzję podjął</th><th>Zarejestrowano przez</th><th>Data rejestracji</th></tr></thead><tbody>'+events+'</tbody></table></div>':empty("Po odblokowaniu tematu pojawi się tu zapis decyzji."))+'</div>';
 }
 function decisions(){
@@ -261,14 +412,14 @@ function review(){
  return head("Management Review","Przeglądy okresowe, rezultaty i zachowane historyczne migawki.",btn("Eksport JSON","exportReview","","outline")+btn("Drukuj / PDF","print","",""))+'<div class="toolbar">'+teamSelect()+'<label class="small">Od <input class="control" type="date" data-filter="reviewFrom" value="'+esc(V.reviewFrom)+'" '+(V.snapshot?"disabled":"")+'></label><label class="small">Do <input class="control" type="date" data-filter="reviewTo" value="'+esc(V.reviewTo)+'" '+(V.snapshot?"disabled":"")+'></label><select class="control" data-filter="snapshot" aria-label="Przegląd lub migawka">'+opt([["","Bieżący przegląd"],...S.snapshots.map(s=>[s.id,s.name+" · "+fmtDate(s.at)])],V.snapshot)+'</select>'+btn("Zapisz migawkę","snapshot","",V.snapshot?"outline":"secondary")+'</div>'+(V.snapshot?content.replace(/ data-open="[^"]*" role="button" tabindex="0"/g,""):content);
 }
 function help(){
- const qa=[["Kto otrzyma eskalację?","Wybierz adresata i opisz oczekiwaną decyzję. Temat trafi do jego My Day oraz do otwartych eskalacji w Decision Center. Przy zablokowanym temacie adresat przejmuje opiekę nad blokadą. Może ją odblokować, eskalować lub delegować dalej. Poprzedni adresaci pozostają w historii. Właściciel zadania nie zmienia się. Demo nie wysyła e-maili."],["Jak zapisać decyzję o odblokowaniu?","Aktualny opiekun blokady wybiera Odblokuj i opisuje rozwiązanie. Aplikacja zapisuje jego profil jako decydenta i rejestrującego wraz z czasem wpisu. Jeśli przekazał blokadę dalej, te uprawnienia przejmuje nowy opiekun. Historię znajdziesz w temacie oraz w Decision Center."],["Jak zmienić perspektywę?","Kliknij inicjały u góry. W My Day zobaczysz zadania wybranej osoby. W Request Center wybierz Przypisane do mnie lub Zgłoszone przeze mnie. To symulacja bez kontroli dostępu."],["Jak przećwiczyć delegowanie?","Wybierz Annę Borowską i otwórz R-125 w My Day. Przyjmij temat, deleguj go do Ewy Maj. Jako Ewa zgłoś blokadę i eskaluj do Adama Brzeskiego (COO). Otwórz jego My Day."],["Jak pokazać strategie na osi?","Wybierz Strategie i cele → Oś czasu lub Team Timeline → Strategia. Wybierz dział i rozwiń cele. Wypełnienie oznacza bieżący postęp, a długość paska planowany czas. Zadania bez inicjatywy pozostają na osi operacyjnej."],["Jak zresetować demo?","Wybierz Lenę Wolską i ponownie otwórz listę profili. Przywracanie danych dotyczy tylko tej przeglądarki. Wcześniej możesz wyeksportować dane."],["Czy to prawdziwe dane i konta?","Nie. To samodzielny demonstrator rev 1.0.1, używający fikcyjnych danych i zapisujący zmiany w pamięci lokalnej przeglądarki. Nie ma połączenia z iTech ani współdzielenia między urządzeniami."],["Jak utworzyć i przekazać request?","W Request Center wybierz + Request. Ustal zespół i osobę odpowiedzialną, oczekiwany rezultat, termin i etykiety. W szczegółach użyj Przyjmij, Zaproponuj termin, Przekieruj albo Odrzuć."],["Jak zamknąć temat?","W szczegółach wybierz Zakończ. Jeśli oznaczono potwierdzenie, temat przechodzi do Do potwierdzenia; zatwierdzenie wyniku następuje osobnym kliknięciem."],["Jak liczone jest zaawansowanie strategii?","Wkład = waga × postęp. Wagi bezpośrednich elementów powinny sumować się do 100%; przy niepełnych wagach wyświetlany jest tylko wynik częściowy. KPI rezultatu pozostaje niezależny."],["Jak liczone są koszty blokad?","Szacunek to liczba pełnych dni kalendarzowych od zgłoszenia blokady pomnożona przez koszt dzienny. Potwierdzony koszt jest osobnym polem. Brak danych nie jest zerem. ROI jest pokazywane wyłącznie przy dodatnim koszcie inwestycji i podanej korzyści."],["Skąd pochodzą RBG?","Z przykładowych norm kategorii. Zmień normy w Management Analytics → Reguły RBG. Bez normy szacunek pozostaje pusty; nie jest to czas rzeczywisty."],["Czy zależności zatrzymują pracę?","Wyświetlamy oczekiwanie oraz wpływ na dalsze tematy. Nie blokujemy automatycznie innych zmian statusu, zanim reguły biznesowe nie zostaną zatwierdzone."],["Jak działa wyszukiwanie podobnych zgłoszeń?","Porównuje słowa z tytułu, opisu, wyniku i etykiet. To prosta demonstracja podpowiedzi; podobieństwo nie oznacza potwierdzonego duplikatu."],["Jak zapisać przegląd?","W Management Review wybierz okres, zapisz migawkę i wracaj do niej później. Eksport JSON oraz drukowanie do PDF są dostępne lokalnie. Eksport PPT wymaga dalszej realizacji."],["Jak usunąć zadanie?","Twarde usuwanie nie jest dostępne. W wersji firmowej wyłączna rola administratora będzie mogła usuwać logicznie z zachowaniem historii; nie ma teraz modułu kont ani weryfikacji uprawnień."],["Gdzie zachowywane są dane?","W localStorage tej przeglądarki. Zapisz kopię JSON przez przycisk poniżej; czyszczenie danych witryny może usunąć lokalne zmiany. Nie przechowuj danych rzeczywistych."],["Jak wygląda integracja docelowa?","Niezależna aplikacja z linkiem z portalu, uwierzytelnianie iTech, wspólne dane, role i bezpieczna historia. W obecnym drafcie nie wdrożono tych mechanizmów."]];
+ const qa=[["Jak działa Kanban?","W Request Center wybierz Kanban. Przeciągnij kartę do kolejnej kolumny albo wybierz Przenieś do… na karcie. Przebieg Status realizacji zmienia formalny status zgodnie z procesem. Własne przebiegi porządkują karty niezależnie od statusu. W Zarządzaj przebiegami można dodawać, zmieniać kolejność i nazwy kolumn."],["Kto otrzyma eskalację?","Wybierz adresata i opisz oczekiwaną decyzję. Temat trafi do jego My Day oraz do otwartych eskalacji w Decision Center. Przy zablokowanym temacie adresat przejmuje opiekę nad blokadą. Może ją odblokować, eskalować lub delegować dalej. Poprzedni adresaci pozostają w historii. Właściciel zadania nie zmienia się. Demo nie wysyła e-maili."],["Jak zapisać decyzję o odblokowaniu?","Aktualny opiekun blokady wybiera Odblokuj i opisuje rozwiązanie. Aplikacja zapisuje jego profil jako decydenta i rejestrującego wraz z czasem wpisu. Jeśli przekazał blokadę dalej, te uprawnienia przejmuje nowy opiekun. Historię znajdziesz w temacie oraz w Decision Center."],["Jak zmienić perspektywę?","Kliknij inicjały u góry. W My Day zobaczysz zadania wybranej osoby. W Request Center wybierz Przypisane do mnie lub Zgłoszone przeze mnie. To symulacja bez kontroli dostępu."],["Jak przećwiczyć delegowanie?","Wybierz Annę Borowską i otwórz R-125 w My Day. Przyjmij temat, deleguj go do Ewy Maj. Jako Ewa zgłoś blokadę i eskaluj do Adama Brzeskiego (COO). Otwórz jego My Day."],["Jak pokazać strategie na osi?","Wybierz Strategie i cele → Oś czasu lub Team Timeline → Strategia. Wybierz dział i rozwiń cele. Wypełnienie oznacza bieżący postęp, a długość paska planowany czas. Zadania bez inicjatywy pozostają na osi operacyjnej."],["Jak zresetować demo?","Wybierz Lenę Wolską i ponownie otwórz listę profili. Przywracanie danych dotyczy tylko tej przeglądarki. Wcześniej możesz wyeksportować dane."],["Czy to prawdziwe dane i konta?","Nie. To samodzielny demonstrator rev 1.0.1, używający fikcyjnych danych i zapisujący zmiany w pamięci lokalnej przeglądarki. Nie ma połączenia z iTech ani współdzielenia między urządzeniami."],["Jak utworzyć i przekazać request?","W Request Center wybierz + Request. Ustal zespół i osobę odpowiedzialną, oczekiwany rezultat, termin i etykiety. W szczegółach użyj Przyjmij, Zaproponuj termin, Przekieruj albo Odrzuć."],["Jak zamknąć temat?","W szczegółach wybierz Zakończ. Jeśli oznaczono potwierdzenie, temat przechodzi do Do potwierdzenia; zatwierdzenie wyniku następuje osobnym kliknięciem."],["Jak liczone jest zaawansowanie strategii?","Wkład = waga × postęp. Wagi bezpośrednich elementów powinny sumować się do 100%; przy niepełnych wagach wyświetlany jest tylko wynik częściowy. KPI rezultatu pozostaje niezależny."],["Jak liczone są koszty blokad?","Szacunek to liczba pełnych dni kalendarzowych od zgłoszenia blokady pomnożona przez koszt dzienny. Potwierdzony koszt jest osobnym polem. Brak danych nie jest zerem. ROI jest pokazywane wyłącznie przy dodatnim koszcie inwestycji i podanej korzyści."],["Skąd pochodzą RBG?","Z przykładowych norm kategorii. Zmień normy w Management Analytics → Reguły RBG. Bez normy szacunek pozostaje pusty; nie jest to czas rzeczywisty."],["Czy zależności zatrzymują pracę?","Wyświetlamy oczekiwanie oraz wpływ na dalsze tematy. Nie blokujemy automatycznie innych zmian statusu, zanim reguły biznesowe nie zostaną zatwierdzone."],["Jak działa wyszukiwanie podobnych zgłoszeń?","Porównuje słowa z tytułu, opisu, wyniku i etykiet. To prosta demonstracja podpowiedzi; podobieństwo nie oznacza potwierdzonego duplikatu."],["Jak zapisać przegląd?","W Management Review wybierz okres, zapisz migawkę i wracaj do niej później. Eksport JSON oraz drukowanie do PDF są dostępne lokalnie. Eksport PPT wymaga dalszej realizacji."],["Jak usunąć zadanie?","Twarde usuwanie nie jest dostępne. W wersji firmowej wyłączna rola administratora będzie mogła usuwać logicznie z zachowaniem historii; nie ma teraz modułu kont ani weryfikacji uprawnień."],["Gdzie zachowywane są dane?","W localStorage tej przeglądarki. Zapisz kopię JSON przez przycisk poniżej; czyszczenie danych witryny może usunąć lokalne zmiany. Nie przechowuj danych rzeczywistych."],["Jak wygląda integracja docelowa?","Niezależna aplikacja z linkiem z portalu, uwierzytelnianie iTech, wspólne dane, role i bezpieczna historia. W obecnym drafcie nie wdrożono tych mechanizmów."]];
  return head("FAQ i pomoc","Pomoc dostępna wtedy, gdy jest potrzebna.",btn("Eksport danych lokalnych","exportAll","","outline"))+'<div class="grid gridwide"><div class="card"><h2>Najczęstsze pytania</h2>'+qa.map(([q,a])=>'<details class="question"><summary>'+esc(q)+'</summary><p>'+esc(a)+'</p></details>').join("")+'</div><div><div class="card"><h2>Jak zacząć</h2><p>1. Utwórz testowy request.<br>2. Przyjmij go i rozpocznij pracę.<br>3. Powiąż z inicjatywą lub zależnością.<br>4. Zapisz rezultat i zobacz historię.</p>'+btn("Nowy request","new",attr("kind","request"),"")+'</div><div class="card section"><h2>O demonstratorze</h2><p>RKF MGMT OS • rev '+C.version+'</p><p>Fikcyjne dane. Zmiany lokalne. Brak logowania i wspólnej bazy.</p><p>Nie jest środowiskiem produkcyjnym.</p></div></div></div>';
 }
 let previousFocus=null;
 function modal(title,body,foot=""){
  if($("overlay").hidden)previousFocus=document.activeElement;
  $("modal").innerHTML='<div class="modalhead"><h2>'+esc(title)+'</h2>'+btn("×","close",'aria-label="Zamknij okno"',"outline icon")+'</div><div class="modalbody">'+body+'</div>'+(foot?'<div class="modalfoot">'+foot+'</div>':"");
- $("overlay").hidden=false;document.body.style.overflow="hidden";setTimeout(()=>{let focus=$("modal").querySelector("input,textarea,select,button");focus?.focus();},0);
+ translateTree($("modal"));$("overlay").hidden=false;document.body.style.overflow="hidden";setTimeout(()=>{let focus=$("modal").querySelector("input,textarea,select,button");focus?.focus();},0);
 }
 function closeModal(){if($("overlay").hidden)return;$("overlay").hidden=true;$("modal").innerHTML="";V.modal=null;document.body.style.overflow="";previousFocus?.isConnected&&previousFocus.focus();}
 function showItem(id){
@@ -282,7 +433,7 @@ function showItem(id){
  if(x.status==="review")actions+=btn("Potwierdź zamknięcie","transition",attr("id",id)+" "+attr("op","confirm"),"")+btn("Wróć do realizacji","transition",attr("id",id)+" "+attr("op","reopen"),"outline");
  if(["done","rejected"].includes(x.status))actions+=btn("Otwórz ponownie","transition",attr("id",id)+" "+attr("op","reopen"),"outline");
  const related=waiting(x);
- const body='<div class="flex between"><div class="flex">'+st(x)+pill(labelOf(x),"blue")+pill(x.priority,x.priority==="Krytyczny"?"red":"gray")+'</div>'+btn("♡ Kudos "+(x.kudos||0),"kudos",attr("id",id),"outline small")+'</div><div class="eyebrow section">'+esc(x.id)+'</div><h2 style="margin:3px 0 8px;line-height:1.2">'+esc(x.title)+'</h2><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(x.description||"Brak opisu")+'</p><div>'+tags(x)+'</div><div class="grid grid2 section"><div class="mini-stat"><span class="fine">Odpowiedzialność</span><strong style="font-size:16px">'+esc(nameOf(x.owner))+'</strong><span class="fine">'+esc(x.team+" · "+x.role)+'</span><span class="fine">Od: '+esc(nameOf(x.author)+" · "+x.source)+(x.escalatedTo?" · Eskalacja: "+esc(nameOf(x.escalatedTo)):"")+'</span></div><div class="mini-stat"><span class="fine">Termin / plan</span><strong style="font-size:16px">'+fmtDate(x.due)+'</strong><span class="fine">Start: '+fmtDate(x.start)+'</span></div><div class="mini-stat"><span class="fine">Postęp</span><strong>'+cap(x.progress)+'%</strong>'+pp(x.progress)+'</div><div class="mini-stat"><span class="fine">Szacowane RBG</span><strong>'+fmtNum(estimate(x),1)+'</strong><span class="fine">'+esc(x.category)+' · norma demo</span></div></div>'+(x.status==="blocked"?'<div class="approval"><strong>Aktualny opiekun blokady: '+esc(nameOf(blockHolder(x)))+'</strong><div>'+esc(person(blockHolder(x))?.team||"")+' · '+esc(x.escalationNote||x.ownerNote)+'</div></div>':x.escalatedTo?'<div class="approval"><strong>Eskalacja → '+esc(nameOf(x.escalatedTo))+'</strong><div>'+esc(x.escalationNote||x.ownerNote)+'</div></div>':"")+(related.length?'<div class="approval">Oczekujące zależności: '+esc(related.map(t=>t.id).join(", "))+'</div>':"")+(x.goalId?'<div class="approval" style="background:#eff2ff;border-color:#dbe1ff;color:var(--blue)">Inicjatywa: '+esc([goal(x.goalId)?.team,goal(goal(x.goalId)?.parent)?.title,goal(x.goalId)?.title||x.goalId].filter(Boolean).join(" → "))+' · waga '+fmtNum(x.weight,1)+'%</div>':"")+(x.status==="blocked"?'<div class="grid grid2 section">'+metric("Czas blokady",blockedDays(x)+" dni",x.ownerNote||"Brak opisu","alert")+metric("Koszt szacowany",money(exposure(x)),x.dailyCost===null?"Brak ceny za dzień":money(x.dailyCost)+"/dzień","alert")+'</div>':"")+(x.impact||x.impactType||roi(x)!==null||x.actualCost!==null?'<div class="section"><h3>Wpływ biznesowy</h3><div class="small">'+esc(x.impact||"Nie określono")+' · '+esc(x.impactType||"Nie określono typu")+' · ROI: '+(roi(x)===null?"—":fmtNum(roi(x),1)+"%")+' · koszt potwierdzony: '+money(x.actualCost)+'</div></div>':"")+(x.result?'<div class="card section"><h3>Rezultat / oczekiwany efekt</h3><p style="white-space:pre-wrap">'+esc(x.result)+'</p></div>':"")+'<div class="actionline">'+actions+'</div><div class="panelhead"><h3>Historia</h3><span class="fine">'+(x.events||[]).length+' zdarzeń</span></div><div class="audit">'+(x.events||[]).slice().reverse().map(e=>'<p><strong>'+esc((e.actor&&e.type!=="unblock"?nameOf(e.actor)+" · ":"")+e.text)+'</strong><small>'+esc(new Date(e.at).toLocaleString("pl-PL"))+'</small></p>').join("")+'</div>';
+ const body='<div class="flex between"><div class="flex">'+st(x)+pill(labelOf(x),"blue")+pill(x.priority,x.priority==="Krytyczny"?"red":"gray")+'</div>'+btn("♡ Kudos "+(x.kudos||0),"kudos",attr("id",id),"outline small")+'</div><div class="eyebrow section">'+esc(x.id)+'</div><h2 style="margin:3px 0 8px;line-height:1.2">'+esc(x.title)+'</h2><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(x.description||"Brak opisu")+'</p><div>'+tags(x)+'</div><div class="grid grid2 section"><div class="mini-stat"><span class="fine">Odpowiedzialność</span><strong style="font-size:16px">'+esc(nameOf(x.owner))+'</strong><span class="fine">'+esc(x.team+" · "+x.role)+'</span><span class="fine">Od: '+esc(nameOf(x.author)+" · "+x.source)+(x.escalatedTo?" · Eskalacja: "+esc(nameOf(x.escalatedTo)):"")+'</span></div><div class="mini-stat"><span class="fine">Termin / plan</span><strong style="font-size:16px">'+fmtDate(x.due)+'</strong><span class="fine">Start: '+fmtDate(x.start)+'</span></div><div class="mini-stat"><span class="fine">Postęp</span><strong>'+cap(x.progress)+'%</strong>'+pp(x.progress)+'</div><div class="mini-stat"><span class="fine">Szacowane RBG</span><strong>'+fmtNum(estimate(x),1)+'</strong><span class="fine">'+esc(x.category)+' · norma demo</span></div></div>'+(x.status==="blocked"?'<div class="approval"><strong>Aktualny opiekun blokady: '+esc(nameOf(blockHolder(x)))+'</strong><div>'+esc(person(blockHolder(x))?.team||"")+' · '+esc(x.escalationNote||x.ownerNote)+'</div></div>':x.escalatedTo?'<div class="approval"><strong>Eskalacja → '+esc(nameOf(x.escalatedTo))+'</strong><div>'+esc(x.escalationNote||x.ownerNote)+'</div></div>':"")+(related.length?'<div class="approval">Oczekujące zależności: '+esc(related.map(t=>t.id).join(", "))+'</div>':"")+(x.goalId?'<div class="approval" style="background:#eff2ff;border-color:#dbe1ff;color:var(--blue)">Inicjatywa: '+esc([goal(x.goalId)?.team,goal(goal(x.goalId)?.parent)?.title,goal(x.goalId)?.title||x.goalId].filter(Boolean).join(" → "))+' · waga '+fmtNum(x.weight,1)+'%</div>':"")+(x.status==="blocked"?'<div class="grid grid2 section">'+metric("Czas blokady",blockedDays(x)+" dni",x.ownerNote||"Brak opisu","alert")+metric("Koszt szacowany",money(exposure(x)),x.dailyCost===null?"Brak ceny za dzień":money(x.dailyCost)+"/dzień","alert")+'</div>':"")+(x.impact||x.impactType||roi(x)!==null||x.actualCost!==null?'<div class="section"><h3>Wpływ biznesowy</h3><div class="small">'+esc(x.impact||"Nie określono")+' · '+esc(x.impactType||"Nie określono typu")+' · ROI: '+(roi(x)===null?"—":fmtNum(roi(x),1)+"%")+' · koszt potwierdzony: '+money(x.actualCost)+'</div></div>':"")+(x.result?'<div class="card section"><h3>Rezultat / oczekiwany efekt</h3><p style="white-space:pre-wrap">'+esc(x.result)+'</p></div>':"")+'<div class="actionline">'+actions+'</div><div class="panelhead"><h3>Historia</h3><span class="fine">'+(x.events||[]).length+' zdarzeń</span></div><div class="audit">'+(x.events||[]).slice().reverse().map(e=>'<p><strong>'+esc((e.actor&&e.type!=="unblock"?nameOf(e.actor)+" · ":"")+e.text)+'</strong><small>'+esc(new Date(e.at).toLocaleString(locale()))+'</small></p>').join("")+'</div>';
  modal("Szczegóły tematu",body,btn("Mapa zależności","openMap",attr("id",id),"outline")+btn("Edytuj","edit",attr("id",id),""));
 }
 function newItem(kind="task"){return{kind,title:"",description:"",result:"",team:V.team==="all"?me().team:V.team,source:me().team,author:me().id,owner:V.team==="all"?me().id:members(V.team)[0].id,role:C.roles[0],priority:"Normalny",category:"Inne",labels:[],start:iso(),due:iso(7),progress:0,weight:0,goalId:"",depends:[],confirmClose:false,blockedAt:null,dailyCost:null,actualCost:null,impact:"",impactType:"",investment:null,benefit:null,ownerNote:""};}
@@ -313,10 +464,10 @@ function saveItem(f){
  for(const l of labels)if(!S.labels.includes(l))S.labels.push(l);
  persist();render();showItem(x.id);toast(old?"Zapisano zmiany":"Utworzono "+x.id);
 }
-function showTransition(id,op){
+function showTransition(id,op,boardMove=null){
  const x=item(id);if(!x)return;
  if(x.status==="blocked"&&["delegate","escalate","unblock"].includes(op)&&!holdsBlock(x)){toast("Blokada jest u "+nameOf(blockHolder(x)));return;}
- V.modal={type:"transition",id,op};
+ V.modal={type:"transition",id,op,boardMove};
  const titles={delegate:x.status==="blocked"?"Delegowanie blokady":"Delegowanie tematu",accept:"Przyjęcie odpowiedzialności",start:"Rozpoczęcie realizacji",date:"Propozycja nowego terminu",redirect:"Przekierowanie requestu",reject:"Odrzucenie requestu",block:"Zgłoszenie blokady",escalate:"Eskalacja tematu",finish:"Zakończenie realizacji",confirm:"Potwierdzenie rezultatu",unblock:"Usunięcie blokady",reopen:"Ponowne otwarcie"};
  if(["accept","start","confirm"].includes(op)){applyTransition(x,op,{});return;}
  let extra="";
@@ -374,7 +525,9 @@ function applyTransition(x,op,d){
  }
  case "reopen":x.status=before==="rejected"?"new":"in_progress";x.completedAt=null;log(x,"Ponownie otwarto: "+note);break;
  }
- persist();render();showItem(x.id);toast("Zapisano zdarzenie");
+ const move=V.modal?.boardMove;
+ if(move){placeOrder(x,move.key,x.status,move.before);closeModal();V.modal=null;persist();render();toast("Przeniesiono kartę");}
+ else{persist();render();showItem(x.id);toast("Zapisano zdarzenie");}
 }
 function showGoalEdit(id){
  let g=id?goal(id):{type:"initiative",title:"",desc:"",start:iso(),due:iso(90),team:V.department==="all"?me().team:V.department,parent:"",weight:0,kpi:"",current:null,target:null,unit:""};if(!g)return;V.modal={type:"goal",id:id||null};
@@ -407,10 +560,18 @@ document.addEventListener("click",e=>{
  if(target.dataset.open){showItem(target.dataset.open);return;}
  const a=target.dataset.action,id=target.dataset.id;
  switch(a){
+ case "setLang":switchLanguage(id);break;
+ case "flows":flowManager();break;
+ case "newFlow":case "renameFlow":case "addLane":case "renameLane":flowForm(a,id);break;
+ case "chooseFlow":kanbanState().selected=id;persist();render();flowManager();break;
+ case "laneUp":case "laneDown":{const f=currentFlow();if(!f)break;const i=f.columns.findIndex(c=>c.id===id),j=i+(a==="laneUp"?-1:1);if(i>=0&&j>=0&&j<f.columns.length){[f.columns[i],f.columns[j]]=[f.columns[j],f.columns[i]];persist();render();flowManager();}break;}
+ case "removeLane":{const f=currentFlow();if(f&&id!=="inbox"&&S.items.every(x=>f.placements[x.id]!==id)){f.columns=f.columns.filter(c=>c.id!==id);persist();render();flowManager();}break;}
+ case "moveCard":moveCardForm(id);break;
+ case "moveTo":moveKanban(id,target.dataset.dest);break;
  case "people":directory();break;
  case "choose":if(person(id)){S.profile=id;persist();V.team="all";closeModal();go("day");}break;
  case "resetAsk":if(me().id==="1")modal("Przywrócić dane demo?","Zmiany i migawki z wersji 1.0.1 w tej przeglądarce zastąpi zestaw początkowy. Dane 1.0.0 pozostaną bez zmian.",btn("Anuluj","close","","outline")+btn("Przywróć dane","resetYes","","danger"));break;
- case "resetYes":if(me().id==="1"){S=seedStrategy(buildDemo());persist();closeModal();if(storageOk)location.reload();else go("dashboard")}break;
+ case "resetYes":if(me().id==="1"){const language=S.language;S=seedStrategy(buildDemo());S.language=language;persist();closeModal();if(storageOk)location.reload();else go("dashboard")}break;
  case "strat":V.strat=id;V.fold.clear();render();break;
  case "deptTree":case "deptPlan":V.department=id;V.strat=a==="deptTree"?"tree":"plan";V.fold.clear();go("strategy");break;
  case "direction":V.editDepartment=id;modal("Strategia · "+id,'<form id="directionForm" class="formgrid"><label class="full">Kierunek strategiczny<textarea name="direction" required maxlength="380">'+esc(S.directions[id])+'</textarea></label><button class="btn">Zapisz kierunek</button></form>');break;
@@ -443,13 +604,14 @@ document.addEventListener("click",e=>{
  case "labeladd":{let inp=$("itemForm")?.elements.labels;if(inp){let a=inp.value.split(",").map(x=>x.trim()).filter(Boolean);if(!a.includes(target.dataset.label))a.push(target.dataset.label);inp.value=a.join(", ");}break;}
  }
 });
-document.addEventListener("change",e=>{const el=e.target,k=el.dataset.filter;if(el.name==="team"&&el.form?.id==="itemForm")el.form.elements.owner.innerHTML=opt(optionsFor(el.value),me().id);if(!k)return;V[k]=el.value;if(k==="reviewFrom"||k==="reviewTo"){if(V.reviewFrom>V.reviewTo){toast("Data od nie może być po dacie do");if(k==="reviewFrom")V.reviewTo=V.reviewFrom;else V.reviewFrom=V.reviewTo;}}render();});
+document.addEventListener("change",e=>{const el=e.target,k=el.dataset.filter;if(el.name==="team"&&el.form?.id==="itemForm")el.form.elements.owner.innerHTML=opt(optionsFor(el.value),me().id);if(!k)return;if(k==="kanbanFlow"){kanbanState().selected=el.value;persist();render();return;}V[k]=el.value;if(k==="reviewFrom"||k==="reviewTo"){if(V.reviewFrom>V.reviewTo){toast("Data od nie może być po dacie do");if(k==="reviewFrom")V.reviewTo=V.reviewFrom;else V.reviewFrom=V.reviewTo;}}render();});
 document.addEventListener("input",e=>{if(e.target.id==="staffSearch"){let any=false;for(const group of document.querySelectorAll(".orgGroup")){let found=false;for(const b of group.querySelectorAll(".staff")){b.hidden=!(group.querySelector("h3").textContent+" "+b.textContent).toLowerCase().includes(e.target.value.trim().toLowerCase());if(!b.hidden)found=any=true;}group.hidden=!found;}$("noMatch").hidden=any;}if(e.target.closest("#itemForm")&&["title","description"].includes(e.target.name))updateHints();});
 document.addEventListener("submit",e=>{
  e.preventDefault();const f=e.target;
  if(f.id==="globalSearch"){V.query=String(new FormData(f).get("search")||"").trim();V.status="all";V.team="all";V.scope="all";V.mode="list";go("tasks",true);}
  if(f.id==="knowledgeSearch"){V.knowledgeQuery=String(new FormData(f).get("query")||"").trim();render();}
  if(f.id==="directionForm"){const d=f.elements.direction.value.trim();if(d){S.directions[V.editDepartment]=d;persist();closeModal();render();}}
+ if(f.id==="flowForm")saveFlow(f);
  if(f.id==="itemForm")saveItem(f);
  if(f.id==="goalForm")saveGoal(f);
  if(f.id==="transitionForm"){const d=Object.fromEntries(new FormData(f));if(!String(d.note||"").trim()){$("formError").textContent="Uzupełnij wymagane uzasadnienie lub rezultat.";return;}let x=item(V.modal.id);if(x)applyTransition(x,V.modal.op,d);}
@@ -463,6 +625,7 @@ document.addEventListener("keydown",e=>{
  if(e.key==="Tab"&&!$("overlay").hidden){const focusable=[...$("modal").querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]')];if(focusable.length){let first=focusable[0],last=focusable.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}}
 });
 persist();render();
+ if(typeof MutationObserver!=="undefined"){const observer=new MutationObserver(records=>{if(S.language!=="en")return;for(const r of records){if(r.type==="characterData"){const el=r.target.parentElement;if(el&&!el.closest("textarea,script,style,[data-no-i18n]")){const next=translatedText(r.target.nodeValue);if(next!==r.target.nodeValue)r.target.nodeValue=next;}}else{for(const node of r.addedNodes){if(node.nodeType===1)translateTree(node);else if(node.nodeType===3&&node.parentElement&&!node.parentElement.closest("textarea,script,style,[data-no-i18n]")){const next=translatedText(node.nodeValue);if(next!==node.nodeValue)node.nodeValue=next;}}}}});observer.observe(document.body,{subtree:true,childList:true,characterData:true});}
 
 }
 startRKF().catch(error=>{console.error(error);document.getElementById("content").textContent="Nie udało się otworzyć demonstratora. Odśwież stronę lub sprawdź połączenie z GitHub Pages.";});
