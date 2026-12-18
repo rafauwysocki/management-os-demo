@@ -24,3 +24,6 @@
 @media(max-width:1420px){.today{display:none}.topcrumb{max-width:245px}.searchtop{width:160px}}
 @media(max-width:1210px){.topcrumb{display:none}.topright{flex:1}.searchtop{flex:1;max-width:315px}}
 @media(max-width:760px){.who>span:nth-child(2){display:none}.who{padding:2px;gap:1px;border:0}.topright .demo{display:none}.searchtop{min-width:65px}.orgGrid{grid-template-columns:1fr}.roadmap{grid-template-columns:155px minmax(480px,1fr)}.gantt:has(.roadmap){min-width:635px}.roadlabel{padding-left:0!important}.roadlabel button{padding:7px 3px}.roadlabel small{font-size:10px}.toolbar .seg{flex-wrap:wrap}.toolbar .seg button{font-size:11px;padding:8px}.personCard{overflow-wrap:anywhere}}
+.planbar{container-type:inline-size;z-index:2;padding:0}
+.road .todayline{pointer-events:none}
+@container (max-width:38px){.planbar strong{display:none}}
