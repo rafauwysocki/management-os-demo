@@ -153,7 +153,7 @@ function planView(){
 }
 
 try{const raw=localStorage.getItem(C.key);S=raw?JSON.parse(raw):seedStrategy(buildDemo());if(S.schema!==1||!Array.isArray(S.items)||!Array.isArray(S.goals))throw new Error("model");}catch(e){S=seedStrategy(buildDemo());storageOk=false;}
-let V={strat:"overview",department:"all",fold:new Set(),span:224,offset:0,track:"work",scope:"all",page:"dashboard",team:"all",status:"all",query:"",mode:"list",ganttGroup:"team",ganttShift:0,mapId:"D-104",reviewFrom:iso(-30),reviewTo:iso(),snapshot:"",knowledgeQuery:"",modal:null};
+let V={strat:"overview",department:"all",fold:new Set(),span:224,offset:0,track:"work",scope:"all",page:"dashboard",team:"all",status:"all",query:"",mode:"list",ganttGroup:"team",ganttShift:0,ganttDeps:"all",ganttSort:"start",ganttFocus:"all",mapId:"D-104",reviewFrom:iso(-30),reviewTo:iso(),snapshot:"",knowledgeQuery:"",modal:null};
 const sideGroups=[
  ["PRACA",[["dashboard","◫","Centrum dowodzenia"],["day","✓","My Day"],["requests","↻","Request Center"],["tasks","▤","Zadania"],["timeline","▥","Team Timeline"]]],
  ["ZARZĄDZANIE",[["strategy","◎","Strategie i cele"],["decisions","⚑","Decision Center"],["map","⋈","Mapa zależności"],["analytics","▧","Management Analytics"]]],
@@ -184,7 +184,7 @@ function translatedText(value){
  let out=trim;
  // Translate system-generated dynamic labels, preserving embedded names/IDs and free-text notes.
  const rules=[
- [/^Zmień profil: /,"Switch profile: "],[/^Rozwiń lub zwiń /,"Expand or collapse "],
+ [/^Pokaż sieć tematu /,"Show item network "],[/^Zmień profil: /,"Switch profile: "],[/^Rozwiń lub zwiń /,"Expand or collapse "],
  [/^Aktualny opiekun blokady: /,"Current blocker owner: "],[/^Blokada u: /,"Blocker owner: "],
  [/^Blokada jest u (.*)\. Odblokowanie lub przekazanie należy do tej osoby\.$/,"Blocker owner: $1. Only this person can resolve or transfer it."],
  [/^Blokadą zarządza /,"Blocker is managed by "],[/^Blokada jest u /,"Blocker owner: "],
@@ -259,7 +259,7 @@ function day(){
 }
 function filterItems(kind){return S.items.filter(wanted).filter(x=>V.scope==="all"||(V.scope==="mine"?mine(x):x.author===me().id)).filter(x=>kind==="all"||x.kind===kind).filter(x=>V.status==="all"||x.status===V.status).filter(x=>!V.query||[x.title,x.description,x.result,x.id,x.team,x.source,nameOf(x.owner),nameOf(x.author),...(x.labels||[])].join(" ").toLowerCase().includes(V.query.toLowerCase()));}
 function itemsView(kind){
- let xs=filterItems(kind==="task"?"all":kind),title=kind==="request"?"Request Center":"Zadania i tematy",sub=kind==="request"?"Przyjmuj, uzgadniaj i śledź prośby między zespołami.":"Jeden rejestr działań, decyzji, pomysłów i requestów.";
+ let xs=filterItems(kind==="task"?"all":kind);if(kind==="request"&&V.mode==="board")xs=xs.filter(x=>flowIncludes(x));const title=kind==="request"?"Request Center":"Zadania i tematy",sub=kind==="request"?"Przyjmuj, uzgadniaj i śledź prośby między zespołami.":"Jeden rejestr działań, decyzji, pomysłów i requestów.";
  return head(title,sub,btn(kind==="request"?"+ Request":"+ Nowy temat","new",attr("kind",kind),""))+'<div class="toolbar">'+teamSelect()+'<select class="control" data-filter="scope" aria-label="Perspektywa">'+opt([["all","Wszyscy"],["mine","Przypisane do mnie"],["sent","Zgłoszone przeze mnie"]],V.scope)+'</select><select class="control" data-filter="status" aria-label="Status">'+opt([["all","Wszystkie statusy"],...Object.entries(C.statuses).map(([v,o])=>[v,o[0]])],V.status)+'</select><input class="control" type="search" data-filter="query" placeholder="Filtruj tytuł, etykietę…" value="'+esc(V.query)+'"><div class="seg">'+['list','board'].map(m=>'<button class="'+(V.mode===m?'active':'')+'" data-action="mode" data-mode="'+m+'">'+(m==="list"?"Lista":"Kanban")+'</button>').join("")+'</div><span class="fine right">'+xs.length+' tematów</span></div>'+(V.mode==="board"?(kind==="request"?requestBoard(xs):board(xs)):itemsTable(xs));
 }
 function itemsTable(xs){return xs.length?'<div class="tablewrap"><table><thead><tr><th>Temat</th><th>Status</th><th>Odpowiedzialność</th><th>Priorytet</th><th>Termin</th><th>Postęp</th><th>RBG*</th></tr></thead><tbody>'+xs.map(x=>'<tr data-id="'+esc(x.id)+'" data-open="'+esc(x.id)+'" tabindex="0"><td><strong>'+esc(x.title)+'</strong><span class="fine">'+esc(x.id)+' · '+esc(labelOf(x))+'</span><div>'+tags(x)+'</div></td><td>'+st(x)+(waiting(x).length?'<div class="fine" style="margin-top:5px">Oczekuje na zależność</div>':"")+'</td><td><b>'+esc(nameOf(x.owner))+'</b><div class="fine">'+esc(x.team+" · "+x.role)+'</div></td><td>'+pill(x.priority,x.priority==="Krytyczny"?"red":x.priority==="Wysoki"?"amber":"gray")+'</td><td>'+dueText(x)+'</td><td><strong>'+cap(x.progress)+'%</strong>'+pp(x.progress)+'</td><td>'+fmtNum(estimate(x),1)+'</td></tr>').join("")+'</tbody></table></div><p class="fine">* Oszacowanie demonstracyjne według kategorii, nie ewidencja faktycznego czasu pracy.</p>':empty("Nie znaleziono tematów");
@@ -270,6 +270,8 @@ function kanbanState(){
  return S.kanban;
 }
 function currentFlow(){const k=kanbanState();return k.flows.find(f=>f.id===k.selected)||null;}
+function flowIncludes(x,f=currentFlow()){return !f?.label||(x.labels||[]).includes(f.label);}
+function workflowLabelOptions(label){const values=[...new Set([...(S.labels||[]),...S.items.flatMap(x=>x.labels||[]),...(label?[label]:[])])];return opt([["","Wszystkie etykiety"]],label||"")+values.map(v=>'<option data-no-i18n value="'+esc(v)+'" '+(v===label?"selected":"")+'>'+esc(v)+'</option>').join("");}
 function activeFlowKey(){return currentFlow()?.id||"status";}
 function flowColumns(){return currentFlow()?.columns||kanbanStatusColumns();}
 function cardLane(x,f=currentFlow()){return f?f.columns.find(c=>c.id===f.placements[x.id])?.id||"inbox":x.status;}
@@ -299,8 +301,8 @@ function statusMoveOp(x,to){
  return null;
 }
 function requestBoard(xs){
- const k=kanbanState(),f=currentFlow(),key=activeFlowKey(),columns=flowColumns();
- const toolbar='<div class="kbtop"><label class="kbflow">'+esc("Przebieg")+'<select class="control" data-filter="kanbanFlow" aria-label="Przebieg Kanban">'+opt([["status","Status realizacji"]],key)+k.flows.map(q=>'<option data-no-i18n value="'+esc(q.id)+'" '+(q.id===key?"selected":"")+'>'+esc(q.title)+'</option>').join("")+'</select></label>'+btn("Zarządzaj przebiegami","flows","","outline small")+(f?btn("+ Kolumna","addLane","","outline small"):"")+'<div class="fine kbhelp">'+(f?"Własne etapy organizacyjne · status realizacji pozostaje niezależny.":"Przeciągnij karty, aby zmienić status zgodnie z regułami procesu.")+'</div></div>';
+ const k=kanbanState(),f=currentFlow(),key=activeFlowKey(),columns=flowColumns();xs=xs.filter(x=>flowIncludes(x,f));
+ const toolbar='<div class="kbtop"><label class="kbflow">'+esc("Przebieg")+'<select class="control" data-filter="kanbanFlow" aria-label="Przebieg Kanban">'+opt([["status","Status realizacji"]],key)+k.flows.map(q=>'<option data-no-i18n value="'+esc(q.id)+'" '+(q.id===key?"selected":"")+'>'+esc(q.title)+'</option>').join("")+'</select></label>'+btn("Zarządzaj przebiegami","flows","","outline small")+(f?btn("+ Kolumna","addLane","","outline small"):"")+(f?.label?'<div class="kb-label-scope"><span>Etykieta</span> <b data-no-i18n>'+esc(f.label)+'</b></div>':"")+'<div class="fine kbhelp">'+(f?"Własne etapy organizacyjne · status realizacji pozostaje niezależny.":"Przeciągnij karty, aby zmienić status zgodnie z regułami procesu.")+'</div></div>';
  return toolbar+'<div class="kanban request-kanban" aria-label="Tablica Kanban">'+columns.map(c=>{
   const arr=kanbanOrder(xs.filter(x=>cardLane(x,f)===c.id),key,c.id);
   return '<section class="lane kb-lane" data-lane="'+esc(c.id)+'" aria-label="'+esc(c.title)+'"><h3><span class="kb-lane-title" '+(f&&!c.systemLabel?'data-no-i18n':"")+'>'+(!f?'<span class="dot '+esc(c.color)+'"></span>':"")+esc(c.title)+'</span><span class="pill gray">'+arr.length+'</span></h3><div class="kb-stack">'+arr.map(x=>'<article draggable="true" class="taskcard kb-card" data-card="'+esc(x.id)+'" data-open="'+esc(x.id)+'" role="group" aria-label="'+esc(x.title)+'"><div class="flex between"><span class="fine">'+esc(x.id)+'</span>'+pill(x.priority,x.priority==="Krytyczny"?"red":"gray")+'</div><button class="kb-title" data-no-i18n data-open="'+esc(x.id)+'">'+esc(x.title)+'</button><div class="kb-owner"><span class="portrait tone'+(C.teams.indexOf(person(x.owner)?.team)%7)+'">'+esc(nameOf(x.owner).split(" ").map(w=>w[0]).join(""))+'</span><span>'+esc(nameOf(x.owner))+'<small>'+esc(x.team)+'</small></span></div>'+(x.status==="blocked"?'<div class="fine kb-block">Blokada u: '+esc(nameOf(blockHolder(x)))+'</div>':"")+'<div class="fine">'+dueText(x)+'</div>'+pp(x.progress)+'<div class="flex between"><span class="fine">'+cap(x.progress)+'%</span>'+st(x)+'</div><div>'+tags(x)+'</div><button class="kb-move" data-action="moveCard" data-id="'+esc(x.id)+'">Przenieś do… <span aria-hidden="true">↗</span></button></article>').join("")+(arr.length?"":'<div class="kb-empty">Upuść kartę tutaj</div>')+'</div></section>';
@@ -310,14 +312,14 @@ function flowManager(){
  const k=kanbanState(),f=currentFlow();
  V.modal={type:"flows"};
  const rows=k.flows.map(q=>'<div class="kb-config-row"><button class="btn '+(q===f?"secondary":"outline")+'" data-action="chooseFlow" data-no-i18n data-id="'+esc(q.id)+'">'+esc(q.title)+'</button>'+btn("Zmień nazwę","renameFlow",attr("id",q.id),"outline small")+'</div>').join("");
- const columns=f?'<h3 class="section">Kolumny przebiegu</h3>'+f.columns.map((c,i)=>'<div class="kb-config-row"><strong '+(!c.systemLabel?"data-no-i18n":"")+'>'+esc(c.title)+'</strong><div class="flex">'+(i?btn("↑","laneUp",attr("id",c.id),'outline small'):"")+(i<f.columns.length-1?btn("↓","laneDown",attr("id",c.id),'outline small'):"")+btn("Zmień nazwę","renameLane",attr("id",c.id),'outline small')+(c.id!=="inbox"&&S.items.every(x=>f.placements[x.id]!==c.id)?btn("Usuń pustą kolumnę","removeLane",attr("id",c.id),"outline small"):"")+'</div></div>').join("")+btn("+ Kolumna","addLane","","outline small"):"";
+ const columns=f?'<div class="kb-label-config"><label>Etykieta przebiegu<select class="control" data-filter="kanbanFlowLabel" aria-label="Etykieta przebiegu">'+workflowLabelOptions(f.label)+'</select></label><p class="fine">Tematy z tą etykietą pojawiają się w przebiegu automatycznie. Przeniesienie karty nie zmienia statusu ani etykiety.</p></div><h3 class="section">Kolumny przebiegu</h3>'+f.columns.map((c,i)=>'<div class="kb-config-row"><strong '+(!c.systemLabel?"data-no-i18n":"")+'>'+esc(c.title)+'</strong><div class="flex">'+(i?btn("↑","laneUp",attr("id",c.id),'outline small'):"")+(i<f.columns.length-1?btn("↓","laneDown",attr("id",c.id),'outline small'):"")+btn("Zmień nazwę","renameLane",attr("id",c.id),'outline small')+(c.id!=="inbox"&&S.items.every(x=>f.placements[x.id]!==c.id)?btn("Usuń pustą kolumnę","removeLane",attr("id",c.id),"outline small"):"")+'</div></div>').join("")+btn("+ Kolumna","addLane","","outline small"):"";
  modal("Zarządzaj przebiegami",'<p class="small">Przebieg systemowy odzwierciedla status. Własny przebieg pozwala uporządkować te same requesty w dodatkowych kolumnach. Zmiany są zapisywane lokalnie.</p><div class="kb-config-row">'+btn("Status realizacji","chooseFlow",attr("id","status"),f?"outline":"secondary")+'</div>'+rows+btn("+ Nowy przebieg","newFlow","","")+columns,btn("Gotowe","close","",""));
 }
 function flowForm(action,id){
  const f=currentFlow(),q=kanbanState().flows.find(x=>x.id===id),c=f?.columns.find(x=>x.id===id);
  V.modal={type:"flowform",action,id};
  let title=action==="newFlow"?"Nowy przebieg":action==="addLane"?"Nowa kolumna":"Zmień nazwę";
- modal(title,'<form id="flowForm" class="formgrid"><label class="full">Nazwa *<input name="name" required maxlength="45" value="'+esc(q?.title||c?.title||"")+'"></label><div class="error full" id="formError"></div></form>',btn("Anuluj","flows","","outline")+'<button type="submit" form="flowForm" class="btn">Zapisz</button>');
+ modal(title,'<form id="flowForm" class="formgrid"><label class="full">Nazwa *<input name="name" required maxlength="45" value="'+esc(q?.title||c?.title||"")+'"></label>'+(action==="newFlow"?'<label class="full">Etykieta przebiegu<select name="flowLabel">'+workflowLabelOptions("")+'</select></label>':"")+'<div class="error full" id="formError"></div></form>',btn("Anuluj","flows","","outline")+'<button type="submit" form="flowForm" class="btn">Zapisz</button>');
 }
 function saveFlow(form){
  const name=String(new FormData(form).get("name")||"").trim(),m=V.modal,k=kanbanState(),f=currentFlow();
@@ -325,7 +327,7 @@ function saveFlow(form){
  const uid=()=>"kb-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
  if(m.action==="newFlow"){
   if(k.flows.some(q=>q.title.toLowerCase()===name.toLowerCase())){$("formError").textContent="Przebieg o tej nazwie już istnieje.";return;}
-  const q={id:uid(),title:name,columns:[{id:"inbox",title:"Do uporządkowania",systemLabel:true},{id:uid(),title:"Do uzgodnienia",systemLabel:true},{id:uid(),title:"Do obserwacji",systemLabel:true}],placements:{}};
+  const q={id:uid(),title:name,label:String(new FormData(form).get("flowLabel")||""),columns:[{id:"inbox",title:"Do uporządkowania",systemLabel:true},{id:uid(),title:"Do uzgodnienia",systemLabel:true},{id:uid(),title:"Do obserwacji",systemLabel:true}],placements:{}};
   k.flows.push(q);k.selected=q.id;
  }else if(m.action==="renameFlow"){const q=k.flows.find(q=>q.id===m.id);if(q)q.title=name}
  else if(f){
@@ -345,7 +347,7 @@ function moveCardForm(id){
  }).join("")+'</div>'+(f?"":'<p class="fine">Dostępne są wyłącznie przejścia zgodne z aktualnym statusem i odpowiedzialnością.</p>'),btn("Anuluj","close","","outline"));
 }
 function moveKanban(id,to,before=null){
- const x=item(id),f=currentFlow(),key=activeFlowKey(),columns=flowColumns();if(!x||x.kind!=="request"||!columns.some(c=>c.id===to))return;
+ const x=item(id),f=currentFlow(),key=activeFlowKey(),columns=flowColumns();if(!x||x.kind!=="request"||!flowIncludes(x,f)||!columns.some(c=>c.id===to))return;
  const from=cardLane(x,f);
  if(from===to){if(before===id)return;placeOrder(x,key,to,before);persist();closeModal();render();return;}
  if(f){
@@ -365,18 +367,54 @@ document.addEventListener("drop",e=>{const lane=e.target.closest?.(".kb-lane");i
 document.addEventListener("dragend",clearKanbanDrag);
 
 function board(xs){let groups=[["Nowe",["new"]],["Przyjęte / w realizacji",["accepted","in_progress"]],["Zablokowane",["blocked"]],["Do potwierdzenia",["review"]],["Zakończone / odrzucone",["done","rejected"]]];return '<div class="kanban">'+groups.map(([name,ss])=>{let arr=xs.filter(x=>ss.includes(x.status));return '<section class="lane"><h3>'+esc(name)+' <span class="pill gray">'+arr.length+'</span></h3>'+arr.map(x=>'<article class="taskcard" data-open="'+esc(x.id)+'" role="button" tabindex="0"><div class="flex between"><span class="fine">'+esc(x.id)+'</span>'+pill(x.priority,x.priority==="Krytyczny"?"red":"gray")+'</div><h4>'+esc(x.title)+'</h4><div class="fine">'+esc(nameOf(x.owner))+' · '+dueText(x)+'</div>'+pp(x.progress)+'<div class="flex between"><span class="fine">'+cap(x.progress)+'%</span>'+st(x)+'</div><div>'+tags(x)+'</div></article>').join("")+(arr.length?"":'<div class="empty">Brak</div>')+'</section>';}).join("")+'</div>';}
+// A single organization-wide graph; display filters never truncate the impact calculation.
+function timelineDependencyIndex(items=S.items){
+ const byId=new Map(items.map(x=>[x.id,x])),up=new Map(),down=new Map(items.map(x=>[x.id,[]]));
+ for(const x of items){const parents=[...new Set(x.depends||[])].filter(id=>byId.has(id)&&id!==x.id);up.set(x.id,parents);for(const id of parents)down.get(id).push(x.id);}
+ function reachable(id,direction){const seen=new Set([id]),queue=[...(direction.get(id)||[])];while(queue.length){const next=queue.pop();if(seen.has(next))continue;seen.add(next);queue.push(...(direction.get(next)||[]));}seen.delete(id);return seen;}
+ const memo=new Map();
+ function depth(id,path=new Set()){if(path.has(id))return 0;if(memo.has(id))return memo.get(id);const next=new Set(path).add(id),parents=up.get(id)||[];const value=parents.length?1+Math.max(...parents.map(p=>depth(p,next))):0;memo.set(id,value);return value;}
+ const stats=new Map(items.map(x=>{
+  const before=reachable(x.id,up),after=reachable(x.id,down),open=[...after].filter(id=>active(byId.get(id))).length;
+  return [x.id,{before,after,open,impact:active(x)?open:0,waiting:(up.get(x.id)||[]).filter(id=>byId.get(id).status!=="done").length,depth:depth(x.id)}];
+ }));
+ return stats;
+}
+function timelineDependencyMatch(x,info,filter=V.ganttDeps){
+ if(filter==="related")return info.before.size+info.after.size>0;
+ if(filter==="impact")return info.impact>0;
+ if(filter==="waiting")return active(x)&&info.waiting>0;
+ if(filter==="standalone")return !info.before.size&&!info.after.size;
+ return true;
+}
+function timelineCompare(a,b,index,actualStart){
+ const ga=V.ganttGroup==="none"?"":(a[V.ganttGroup]||""),gb=V.ganttGroup==="none"?"":(b[V.ganttGroup]||"");
+ const group=ga.localeCompare(gb);if(group)return group;
+ const ia=index.get(a.id),ib=index.get(b.id),date=actualStart(a).localeCompare(actualStart(b));
+ if(V.ganttSort==="impact")return ib.impact-ia.impact||date||a.id.localeCompare(b.id);
+ if(V.ganttSort==="network")return ia.depth-ib.depth||date||a.id.localeCompare(b.id);
+ return date||a.id.localeCompare(b.id);
+}
 function timeline(){
  const tabs='<div class="seg">'+[["work","Zadania"],["strategic","Strategia"]].map(([key,title])=>'<button class="'+(V.track===key?'active':'')+'" data-action="track" data-id="'+key+'">'+title+'</button>').join("")+'</div>';
  if(V.track==="strategic")return head("Team Timeline","Cele firmy, działów, inicjatywy i przypisane zadania.",tabs)+departmentSelect()+planView();
- const start=iso(-21+V.ganttShift*7),end=iso(35+V.ganttShift*7),span=56,todayPct=(parseDay(iso())-parseDay(start))/86400000/span*100;
+ const start=iso(-21+V.ganttShift*7),end=iso(34+V.ganttShift*7),span=56,todayPct=(parseDay(iso())-parseDay(start))/86400000/span*100;
  const actualStart=x=>x.status==="done"&&x.acceptedAt?x.acceptedAt.slice(0,10):x.start,actualEnd=x=>x.status==="done"&&x.completedAt?x.completedAt.slice(0,10):x.due;
- const xs=S.items.filter(wanted).filter(x=>actualStart(x)&&actualEnd(x)&&parseDay(actualEnd(x))>=parseDay(start)&&parseDay(actualStart(x))<=parseDay(end)&&x.status!=="rejected").sort((a,b)=>(a[V.ganttGroup]||"").localeCompare(b[V.ganttGroup]||"")||actualStart(a).localeCompare(actualStart(b)));
+ const index=timelineDependencyIndex(),focus=index.get(V.ganttFocus),network=focus?new Set([V.ganttFocus,...focus.before,...focus.after]):null;
+ const xs=S.items.filter(wanted).filter(x=>actualStart(x)&&actualEnd(x)&&parseDay(actualEnd(x))>=parseDay(start)&&parseDay(actualStart(x))<=parseDay(end)&&x.status!=="rejected").filter(x=>(!network||network.has(x.id))&&timelineDependencyMatch(x,index.get(x.id))).sort((a,b)=>timelineCompare(a,b,index,actualStart));
+ const linked=S.items.filter(x=>{const d=index.get(x.id);return x.id===V.ganttFocus||d.before.size||d.after.size;}).sort((a,b)=>a.id.localeCompare(b.id));
+ const dependencyControls='<div class="timeline-controls"><label>Filtr zależności<select class="control" data-filter="ganttDeps" aria-label="Filtr zależności">'+opt([["all","Wszystkie tematy"],["related","Z powiązaniami"],["impact","Wpływ na otwarte tematy"],["waiting","Oczekujące na warunki"],["standalone","Bez powiązań"]],V.ganttDeps)+'</select></label><label>Sortowanie<select class="control" data-filter="ganttSort" aria-label="Sortowanie">'+opt([["start","Data rozpoczęcia"],["impact","Największy wpływ"],["network","Kolejność zależności"]],V.ganttSort)+'</select></label><label class="net-select">Sieć tematu<select class="control" data-filter="ganttFocus" aria-label="Sieć tematu">'+opt([["all","Wszystkie sieci"]],V.ganttFocus)+linked.map(x=>'<option data-no-i18n value="'+esc(x.id)+'" '+(V.ganttFocus===x.id?"selected":"")+'>'+esc(x.id+" · "+x.title)+'</option>').join("")+'</select></label>'+(network||V.ganttDeps!=="all"||V.ganttSort!=="start"?btn("Wyczyść filtry zależności","gantt-reset-deps","","outline small"):"")+'</div>';
  let last=null,axis=Array.from({length:8},(_,i)=>'<span>'+esc(shortDate(iso(-21+V.ganttShift*7+i*7)))+'</span>').join("");
- let todayMarker=todayPct>=0&&todayPct<=100?'<div class="todayline" style="left:'+todayPct+'%" title="Dzisiaj"></div>':"";
- let barRows=xs.map(x=>{let group=x[V.ganttGroup],prefix=group!==last?'<div class="groupbar">'+esc(V.ganttGroup==="owner"?nameOf(group):group||"Bez grupy")+'</div>':"";last=group;
- let left=cap((parseDay(actualStart(x))-parseDay(start))/86400000/span*100),right=cap(((parseDay(actualEnd(x))-parseDay(start))/86400000+1)/span*100),width=Math.max(0,right-left);
- return prefix+'<div class="labelcell"><span class="fine">'+esc(x.id)+'</span><span title="'+esc(x.title)+'">'+esc(x.title)+'</span></div><div class="timeline">'+todayMarker+'<button class="gbar '+esc(x.status)+'" style="left:'+left+'%;width:'+Math.min(100-left,Math.max(1.2,width))+'%" data-open="'+esc(x.id)+'" title="'+esc(x.title+" | "+shortDate(actualStart(x))+"–"+shortDate(actualEnd(x))+" | "+status(x)[0])+'">'+cap(x.progress)+'%</button></div>';}).join("");
- return head("Team Timeline","Plan i wykonane działania, według zespołów, ról lub osób.",tabs+btn("+ Zadanie","new",attr("kind","task"),""))+'<div class="toolbar">'+teamSelect()+'<select class="control" data-filter="ganttGroup" aria-label="Grupowanie">'+opt([["team","Grupuj wg zespołu"],["role","Grupuj wg roli"],["owner","Grupuj wg osoby"]],V.ganttGroup)+'</select><div class="seg">'+btn("‹","gantt-prev","","outline small")+btn("Dzisiaj","gantt-now","","outline small")+btn("›","gantt-next","","outline small")+'</div><span class="fine right">'+esc(fmtDate(start)+" – "+fmtDate(end))+'</span></div><div class="card" style="padding:0;overflow:auto"><div class="gantt"><div class="gantt-grid"><div class="labelcell"><strong>Temat / rola / zespół</strong></div><div class="timeaxis">'+axis+todayMarker+'</div>'+barRows+'</div></div></div>'+(xs.length?"":empty("Brak zadań w tym przedziale"))+'<div class="flex section">'+pill("W realizacji","blue")+pill("Zablokowane","red")+pill("Zakończone","green")+pill("Do potwierdzenia","amber")+'<span class="fine">Pomarańczowa linia oznacza dzisiaj. Zakończone tematy pokazują przedział od przyjęcia do zamknięcia; pozostałe daty planowane. Kliknij, aby zobaczyć historię.</span></div>';
+ let todayMarker=todayPct>=0&&todayPct<100?'<div class="todayline" style="left:'+todayPct+'%" title="Dzisiaj"></div>':"";
+ const barRows=xs.map(x=>{
+  const d=index.get(x.id),group=V.ganttGroup==="none"?"":x[V.ganttGroup],prefix=V.ganttGroup!=="none"&&group!==last?'<div class="groupbar">'+esc(V.ganttGroup==="owner"?nameOf(group):group||"Bez grupy")+'</div>':"";last=group;
+  const left=cap((parseDay(actualStart(x))-parseDay(start))/86400000/span*100),right=cap(((parseDay(actualEnd(x))-parseDay(start))/86400000+1)/span*100),width=Math.max(0,right-left);
+  const related=d.before.size+d.after.size>0,selected=V.ganttFocus===x.id,signal=d.impact?" impact":active(x)&&d.waiting?" waiting":"";
+  const focusBtn=related?'<button class="timeline-net" data-action="gantt-focus" data-id="'+esc(x.id)+'" aria-label="Pokaż sieć tematu '+esc(x.id)+'" title="Pokaż sieć tematu">⋈</button>':"";
+  const stats=(related?'<span class="tl-dep '+(d.impact?'has-impact':'')+'" title="Otwarte tematy zależne (bezpośrednio i pośrednio)">↗ <b>'+d.open+'</b></span><span class="tl-dep '+(active(x)&&d.waiting?'has-wait':'')+'" title="Niespełnione warunki bezpośrednie">↤ <b>'+d.waiting+'</b></span>':"");
+  return prefix+'<div class="labelcell tl-label'+signal+(selected?' tl-selected':'')+'"><div class="tl-title"><small class="fine">'+esc(x.id+" · "+nameOf(x.owner))+'</small><button data-open="'+esc(x.id)+'" title="'+esc(x.title)+'" data-no-i18n>'+esc(x.title)+'</button></div><div class="tl-signals">'+stats+focusBtn+'</div></div><div class="timeline'+(selected?' tl-selected':'')+'">'+todayMarker+'<button class="gbar '+esc(x.status)+(d.impact?' tl-impactbar':'')+'" style="left:'+left+'%;width:'+Math.min(100-left,Math.max(1.2,width))+'%" data-open="'+esc(x.id)+'" title="'+esc(x.title+" | "+shortDate(actualStart(x))+"–"+shortDate(actualEnd(x))+" | "+status(x)[0])+'">'+cap(x.progress)+'%</button></div>';
+ }).join("");
+ return head("Team Timeline","Plan i wykonane działania, według zespołów, ról lub osób.",tabs+btn("+ Zadanie","new",attr("kind","task"),""))+'<div class="toolbar">'+teamSelect()+'<select class="control" data-filter="ganttGroup" aria-label="Grupowanie">'+opt([["team","Grupuj wg zespołu"],["role","Grupuj wg roli"],["owner","Grupuj wg osoby"],["none","Bez grupowania"]],V.ganttGroup)+'</select><div class="seg">'+btn("‹","gantt-prev","","outline small")+btn("Dzisiaj","gantt-now","","outline small")+btn("›","gantt-next","","outline small")+'</div><span class="fine right">'+esc(fmtDate(start)+" – "+fmtDate(end))+'</span></div>'+dependencyControls+'<div class="timeline-key"><span class="fine"><span class="tl-dep has-impact">↗</span> Otwarte tematy zależne</span><span class="fine"><span class="tl-dep has-wait">↤</span> Niespełnione warunki bezpośrednie</span><span class="fine">⋈ <span>Sieć tematu</span></span><span class="fine right">'+xs.length+' tematów</span></div><div class="card tl-scroll" style="padding:0;overflow:auto"><div class="gantt"><div class="gantt-grid work-timeline"><div class="labelcell tl-colhead"><strong>Temat / zależności</strong></div><div class="timeaxis">'+axis+todayMarker+'</div>'+barRows+'</div></div></div>'+(xs.length?"":empty("Brak zadań w tym przedziale lub filtrze"))+'<div class="flex section">'+pill("W realizacji","blue")+pill("Zablokowane","red")+pill("Zakończone","green")+pill("Do potwierdzenia","amber")+'<span class="fine">Pomarańczowa linia oznacza dzisiaj. Zakończone tematy pokazują przedział od przyjęcia do zamknięcia; pozostałe daty planowane. Kliknij, aby zobaczyć historię.</span></div><p class="fine">Wpływ obejmuje unikalne otwarte tematy bezpośrednio i pośrednio zależne w całej organizacji, również poza widocznym okresem. Zakończone tematy nie otrzymują priorytetu wpływu. Sortowanie nie zmienia statusu ani priorytetu zapisanego w zadaniu.</p>';
 }
 function goalBox(g,level=0){
  const gp=goalProgress(g.id),kids=S.goals.filter(x=>x.parent===g.id),ts=S.items.filter(x=>x.goalId===g.id&&x.status!=="rejected");
@@ -598,6 +636,8 @@ document.addEventListener("click",e=>{
  case "openMap":closeModal();V.mapId=id;go("map");break;
  case "mapfocus":V.mapId=id;render();break;
  case "mode":V.mode=target.dataset.mode;render();break;
+ case "gantt-focus":V.ganttFocus=id;V.ganttDeps="all";V.ganttGroup="none";V.ganttSort="network";render();break;
+ case "gantt-reset-deps":V.ganttFocus="all";V.ganttDeps="all";V.ganttSort="start";render();break;
  case "gantt-prev":V.ganttShift-=4;render();break;
  case "gantt-next":V.ganttShift+=4;render();break;
  case "gantt-now":V.ganttShift=0;render();break;
@@ -611,7 +651,7 @@ document.addEventListener("click",e=>{
  case "labeladd":{let inp=$("itemForm")?.elements.labels;if(inp){let a=inp.value.split(",").map(x=>x.trim()).filter(Boolean);if(!a.includes(target.dataset.label))a.push(target.dataset.label);inp.value=a.join(", ");}break;}
  }
 });
-document.addEventListener("change",e=>{const el=e.target,k=el.dataset.filter;if(el.name==="team"&&el.form?.id==="itemForm")el.form.elements.owner.innerHTML=opt(optionsFor(el.value),me().id);if(!k)return;if(k==="kanbanFlow"){kanbanState().selected=el.value;persist();render();return;}V[k]=el.value;if(k==="reviewFrom"||k==="reviewTo"){if(V.reviewFrom>V.reviewTo){toast("Data od nie może być po dacie do");if(k==="reviewFrom")V.reviewTo=V.reviewFrom;else V.reviewFrom=V.reviewTo;}}render();});
+document.addEventListener("change",e=>{const el=e.target,k=el.dataset.filter;if(el.name==="team"&&el.form?.id==="itemForm")el.form.elements.owner.innerHTML=opt(optionsFor(el.value),me().id);if(!k)return;if(k==="kanbanFlowLabel"){const f=currentFlow();if(f){f.label=el.value;persist();render();flowManager();}return;}if(k==="kanbanFlow"){kanbanState().selected=el.value;persist();render();return;}V[k]=el.value;if(k==="ganttSort"&&el.value!=="start")V.ganttGroup="none";if(k==="ganttFocus"&&el.value!=="all"){V.ganttDeps="all";V.ganttGroup="none";V.ganttSort="network";}if(k==="reviewFrom"||k==="reviewTo"){if(V.reviewFrom>V.reviewTo){toast("Data od nie może być po dacie do");if(k==="reviewFrom")V.reviewTo=V.reviewFrom;else V.reviewFrom=V.reviewTo;}}render();});
 document.addEventListener("input",e=>{if(e.target.id==="staffSearch"){let any=false;for(const group of document.querySelectorAll(".orgGroup")){let found=false;for(const b of group.querySelectorAll(".staff")){b.hidden=!(group.querySelector("h3").textContent+" "+b.textContent).toLowerCase().includes(e.target.value.trim().toLowerCase());if(!b.hidden)found=any=true;}group.hidden=!found;}$("noMatch").hidden=any;}if(e.target.closest("#itemForm")&&["title","description"].includes(e.target.name))updateHints();});
 document.addEventListener("submit",e=>{
  e.preventDefault();const f=e.target;
