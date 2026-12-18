@@ -1,0 +1,272 @@
+[
+  {
+    "id": "1",
+    "name": "Lena Wolska",
+    "team": "PMSO",
+    "title": "Liderka PMSO",
+    "skill": "Strategia i przeglądy",
+    "location": "Gdańsk",
+    "manager": "6",
+    "contact": "demo01@example.invalid"
+  },
+  {
+    "id": "2",
+    "name": "Piotr Radecki",
+    "team": "PMSO",
+    "title": "Analityk",
+    "skill": "Jakość danych",
+    "location": "Gdańsk",
+    "manager": "1",
+    "contact": "demo02@example.invalid"
+  },
+  {
+    "id": "3",
+    "name": "Julia Nowicka",
+    "team": "PMSO",
+    "title": "Kierowniczka projektów",
+    "skill": "Harmonogramy",
+    "location": "Gdańsk",
+    "manager": "1",
+    "contact": "demo03@example.invalid"
+  },
+  {
+    "id": "4",
+    "name": "Igor Król",
+    "team": "PMSO",
+    "title": "Specjalista PMSO",
+    "skill": "Standardy pracy",
+    "location": "Gdańsk",
+    "manager": "1",
+    "contact": "demo04@example.invalid"
+  },
+  {
+    "id": "5",
+    "name": "Maja Leśna",
+    "team": "Zarząd",
+    "title": "CEO",
+    "skill": "Strategia firmy",
+    "location": "Gdańsk",
+    "manager": null,
+    "contact": "demo05@example.invalid"
+  },
+  {
+    "id": "6",
+    "name": "Adam Brzeski",
+    "team": "Zarząd",
+    "title": "COO",
+    "skill": "Operacje i eskalacje",
+    "location": "Gdańsk",
+    "manager": "5",
+    "contact": "demo06@example.invalid"
+  },
+  {
+    "id": "7",
+    "name": "Eliza Górska",
+    "team": "Zarząd",
+    "title": "CFO",
+    "skill": "Finanse i inwestycje",
+    "location": "Gdańsk",
+    "manager": "5",
+    "contact": "demo07@example.invalid"
+  },
+  {
+    "id": "8",
+    "name": "Oskar Wilk",
+    "team": "Engineering",
+    "title": "Dyrektor Engineering",
+    "skill": "Rozwój produktów",
+    "location": "Gdynia",
+    "manager": "6",
+    "contact": "demo08@example.invalid"
+  },
+  {
+    "id": "9",
+    "name": "Lidia Wrona",
+    "team": "Engineering",
+    "title": "BUM",
+    "skill": "Zarządzanie portfelem",
+    "location": "Gdynia",
+    "manager": "8",
+    "contact": "demo09@example.invalid"
+  },
+  {
+    "id": "10",
+    "name": "Marek Dębski",
+    "team": "Engineering",
+    "title": "Inżynier",
+    "skill": "Mechanika",
+    "location": "Gdynia",
+    "manager": "9",
+    "contact": "demo10@example.invalid"
+  },
+  {
+    "id": "11",
+    "name": "Klara Bielska",
+    "team": "Engineering",
+    "title": "Inżynierka",
+    "skill": "Automatyka",
+    "location": "Gdynia",
+    "manager": "9",
+    "contact": "demo11@example.invalid"
+  },
+  {
+    "id": "12",
+    "name": "Jan Rybak",
+    "team": "Engineering",
+    "title": "Inżynier",
+    "skill": "Dokumentacja",
+    "location": "Gdynia",
+    "manager": "9",
+    "contact": "demo12@example.invalid"
+  },
+  {
+    "id": "13",
+    "name": "Anna Borowska",
+    "team": "Zakupy",
+    "title": "Dyrektorka zakupów",
+    "skill": "Strategia zakupów",
+    "location": "Gdańsk",
+    "manager": "6",
+    "contact": "demo13@example.invalid"
+  },
+  {
+    "id": "14",
+    "name": "Tomasz Malec",
+    "team": "Zakupy",
+    "title": "Kierownik zakupów",
+    "skill": "Negocjacje",
+    "location": "Gdańsk",
+    "manager": "13",
+    "contact": "demo14@example.invalid"
+  },
+  {
+    "id": "15",
+    "name": "Ewa Maj",
+    "team": "Zakupy",
+    "title": "Kupiec",
+    "skill": "Dostawy materiałów",
+    "location": "Gdańsk",
+    "manager": "14",
+    "contact": "demo15@example.invalid"
+  },
+  {
+    "id": "16",
+    "name": "Daniel Stach",
+    "team": "Zakupy",
+    "title": "Kupiec",
+    "skill": "Kooperacja",
+    "location": "Gdańsk",
+    "manager": "14",
+    "contact": "demo16@example.invalid"
+  },
+  {
+    "id": "17",
+    "name": "Zofia Lasota",
+    "team": "Produkcja",
+    "title": "Dyrektorka produkcji",
+    "skill": "Moce produkcyjne",
+    "location": "Elbląg",
+    "manager": "6",
+    "contact": "demo17@example.invalid"
+  },
+  {
+    "id": "18",
+    "name": "Karol Lis",
+    "team": "Produkcja",
+    "title": "Kierownik montażu",
+    "skill": "Planowanie zmian",
+    "location": "Elbląg",
+    "manager": "17",
+    "contact": "demo18@example.invalid"
+  },
+  {
+    "id": "19",
+    "name": "Iga Rudnicka",
+    "team": "Produkcja",
+    "title": "Planistka",
+    "skill": "Obciążenie linii",
+    "location": "Elbląg",
+    "manager": "18",
+    "contact": "demo19@example.invalid"
+  },
+  {
+    "id": "20",
+    "name": "Kamil Duda",
+    "team": "Produkcja",
+    "title": "Technolog",
+    "skill": "Proces montażu",
+    "location": "Elbląg",
+    "manager": "18",
+    "contact": "demo20@example.invalid"
+  },
+  {
+    "id": "21",
+    "name": "Alicja Zając",
+    "team": "Produkcja",
+    "title": "Specjalistka jakości",
+    "skill": "Odbiory",
+    "location": "Elbląg",
+    "manager": "18",
+    "contact": "demo21@example.invalid"
+  },
+  {
+    "id": "22",
+    "name": "Filip Baran",
+    "team": "Logistyka",
+    "title": "Kierownik logistyki",
+    "skill": "Transport",
+    "location": "Elbląg",
+    "manager": "6",
+    "contact": "demo22@example.invalid"
+  },
+  {
+    "id": "23",
+    "name": "Nina Żak",
+    "team": "Logistyka",
+    "title": "Spedytorka",
+    "skill": "Przewozy",
+    "location": "Elbląg",
+    "manager": "22",
+    "contact": "demo23@example.invalid"
+  },
+  {
+    "id": "24",
+    "name": "Łukasz Orlik",
+    "team": "Logistyka",
+    "title": "Specjalista logistyki",
+    "skill": "Dokumenty wysyłkowe",
+    "location": "Elbląg",
+    "manager": "22",
+    "contact": "demo24@example.invalid"
+  },
+  {
+    "id": "25",
+    "name": "Olga Wysocka",
+    "team": "IT",
+    "title": "Kierowniczka IT",
+    "skill": "Usługi IT",
+    "location": "Gdynia",
+    "manager": "6",
+    "contact": "demo25@example.invalid"
+  },
+  {
+    "id": "26",
+    "name": "Jerzy Urbanek",
+    "team": "IT",
+    "title": "Administrator IT",
+    "skill": "Dostępy",
+    "location": "Gdynia",
+    "manager": "25",
+    "contact": "demo26@example.invalid"
+  },
+  {
+    "id": "27",
+    "name": "Karina Polna",
+    "team": "IT",
+    "title": "Analityczka IT",
+    "skill": "Integracje",
+    "location": "Gdynia",
+    "manager": "25",
+    "contact": "demo27@example.invalid"
+  }
+]
