@@ -1,8 +1,9 @@
-# Management OS — rev 1.0.0
-Standalone interactive web demonstrator. All data are fictional.
-## Run
-Open index.html from a static web host (GitHub Pages), or serve the folder locally. No build step, dependencies, API calls or external assets. 
-## Demonstrated
-Shared local data model, request acceptance and transitions, tasks and labels, To Do, Kanban, team/role Gantt, weighted strategy, decision log, dependency map, cost and ROI estimates, bottleneck analytics, category-based example effort estimates, keyword similarity, kudos, snapshots, JSON export and print/PDF help.
-## Boundaries
-No accounts, authentication, user simulation, shared database, server-side audit, production authorization, actual company data or automatic dependency suspension. Change history and snapshots are local browser data only. No hard delete. No PowerPoint export. Rules, cost estimates and sample business metrics are illustrative and are not an approved company standard. Do not enter real information. Reload preserves local data unless browser storage is disabled or cleared.
+# RKF MGMT OS — rev 1.0.1
+
+[Public demo](https://rafauwysocki.github.io/management-os-demo/)
+
+Serve the repository root over HTTP or GitHub Pages. No build step, external API or paid services. The browser loads 27 fictional profiles from organization.json. The 150 topics are seeded on first use and saved locally under rkf-mgmt-os.v1.0.1. The previous version’s storage is left intact.
+
+Use the profile menu to switch to Anna Borowska, accept R-125 and delegate to Ewa Maj. As Ewa, report a blocker and escalate it to Adam Brzeski. Open his My Day. Use Strategie i cele or Team Timeline to explore the weighted plan for Zakupy. Only linked work contributes to strategic progress. KPI values are separate. All sample weights, dates, roles, estimates and metrics are illustrative.
+
+The Lena Wolska profile can reset the demo after confirmation. Export from FAQ first if needed. Profile switching is a simulation, with no identity verification, authorization boundary, shared database, server-side audit or integration with iTech. Do not enter real information.
