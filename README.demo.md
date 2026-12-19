@@ -1,4 +1,4 @@
-# RKF MGMT OS — rev 1.0.2
+# RKF MGMT OS — rev 1.0.3
 
 Project concept and ownership: Rafał Wysocki.
 
@@ -17,3 +17,7 @@ Only the original requester/author can remove confidentiality. Reveal the item, 
 Rev 1.0.2 deliberately keeps the 1.0.1 localStorage key so existing demo entries survive. Quick capture: self-owned tasks are accepted automatically and dates are optional; delegated tasks require an assignee and due date; Parking is unscheduled and excluded from active work, weighted goal progress and timelines. Authors and owners can activate parked items. Moving existing work to Parking is restricted when active actions, decision requests, escalation or dependent work exist.
 
 Decision Request is an independent approval record attached to a topic. It has its own addressee, deadline, alternatives A–C, recommendation, estimated exposure, outcome and event trail. A returned request can be revised and sent again; parent task status does not change. Confidential requests use the same demo-only mask; the addressed decider may explicitly reveal that request, not the entire parent. Evidence links are optional HTTP(S) links rather than uploaded files.
+
+Rev 1.0.3: Management Review adds status counts by owning team, period acceptances vs closures, on-time completions with a recorded due date, and oldest open blocker age / estimated exposure by team. Drill-down uses the same register or snapshot and never reveals confidential titles or costs. Snapshot age and exposure use the saved snapshot date, not the current day. Period counts use the recorded acceptance and closure timestamps and the owning team in the selected dataset; they are not historical reassignment or status reconstructions. Parking remains outside active delivery metrics.
+
+Team Timeline and the strategic roadmap include Export Gantt to PDF: a print-optimized A4 landscape document with repeated headers, complete filtered and sorted rows, role/owner/team, dates, status, progress and dependency signals. Choose Save as PDF in the browser print dialog. No third-party service or library is used; the 1.0.1 storage key is unchanged.
