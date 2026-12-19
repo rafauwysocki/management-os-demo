@@ -8,6 +8,11 @@ window.RKF_EN={
   "Mapa zależności": "Dependency Map",
   "Wiedza i usprawnienia": "Knowledge & Improvement",
   "FAQ i pomoc": "FAQ & Help",
+  "Wymagania": "Requirements",
+  "Dokumentacja techniczna i wymagania dla IT klienta.": "Technical documentation and client IT requirements.",
+  "Architektura, infrastruktura, bezpieczeństwo, podział odpowiedzialności oraz kryteria odbioru pilotażu.": "Architecture, infrastructure, security, responsibilities and pilot acceptance criteria.",
+  "Dokument Word · język polski": "Word document · Polish",
+  "Pobierz dokument Word": "Download Word document",
   "demonstrator lokalny": "local demo",
   "Dane fikcyjne, zapis w przeglądarce.": "Fictional data, stored in the browser.",
   "Brak kont i połączenia z iTech.": "No accounts or iTech connection.",
@@ -487,7 +492,7 @@ window.RKF_EN={
   "Wybierz Annę Borowską i otwórz R-125 w My Day. Przyjmij temat, deleguj go do Ewy Maj. Jako Ewa zgłoś blokadę i eskaluj do Adama Brzeskiego (COO). Otwórz jego My Day.": "Switch to Anna Borowska and open R-125 in My Day. Accept the request and delegate it to Ewa Maj. As Ewa, report a blocker and escalate it to Adam Brzeski (COO). Open his My Day.",
   "Wybierz Strategie i cele → Oś czasu lub Team Timeline → Strategia. Wybierz dział i rozwiń cele. Wypełnienie oznacza bieżący postęp, a długość paska planowany czas. Zadania bez inicjatywy pozostają na osi operacyjnej.": "Open Strategy & Objectives → Timeline or Team Timeline → Strategy. Choose a department and expand objectives. Fill indicates current progress; bar length indicates planned duration. Unlinked tasks remain on the operational timeline.",
   "Wybierz Lenę Wolską i ponownie otwórz listę profili. Przywracanie danych dotyczy tylko tej przeglądarki. Wcześniej możesz wyeksportować dane.": "Switch to Lena Wolska and reopen the profile list. Restoring affects only this browser. You can export your data first.",
-  "Nie. To samodzielny demonstrator rev 1.0.4, używający fikcyjnych danych i zapisujący zmiany w pamięci lokalnej przeglądarki. Nie ma połączenia z iTech ani współdzielenia między urządzeniami.": "No. This standalone 1.0.4 demo uses fictional data and browser-local storage. It has no iTech connection or synchronization across devices.",
+  "Nie. To samodzielny demonstrator rev 1.0.5, używający fikcyjnych danych i zapisujący zmiany w pamięci lokalnej przeglądarki. Nie ma połączenia z iTech ani współdzielenia między urządzeniami.": "No. This standalone 1.0.5 demo uses fictional data and browser-local storage. It has no iTech connection or synchronization across devices.",
   "W Request Center wybierz + Request. Ustal zespół i osobę odpowiedzialną, oczekiwany rezultat, termin i etykiety. W szczegółach użyj Przyjmij, Zaproponuj termin, Przekieruj albo Odrzuć.": "Open + Request in Request Center. Set the responsible team and person, expected outcome, deadline and labels. Use Accept, Propose due date, Redirect or Reject in the details.",
   "W szczegółach wybierz Zakończ. Jeśli oznaczono potwierdzenie, temat przechodzi do Do potwierdzenia; zatwierdzenie wyniku następuje osobnym kliknięciem.": "Choose Finish in the item details. If confirmation is required, the item moves to Awaiting confirmation and the outcome is confirmed separately.",
   "Wkład = waga × postęp. Wagi bezpośrednich elementów powinny sumować się do 100%; przy niepełnych wagach wyświetlany jest tylko wynik częściowy. KPI rezultatu pozostaje niezależny.": "Contribution = weight × progress. Direct item weights should total 100%; incomplete weights produce only a partial result. Outcome KPIs remain independent.",
@@ -754,5 +759,5 @@ window.RKF_EN={
   "Jak czytać wykresy Management Review?": "How do I read the Management Review charts?",
   "Wybierz zespół, aby automatycznie przejść do pracowników. TOTAL zespołu i TOTAL firmy dotyczą tego samego okresu i rejestru lub migawki. Statusy i blokady pokazują stan rejestru, przepływ i terminowość dotyczą okresu. Przypisanie następuje według wykonawcy. Kliknij segment wykresu, aby zobaczyć listę tematów.": "Select a team to drill down automatically to employees. TEAM TOTAL and COMPANY TOTAL use the same period and register or snapshot. Statuses and blockers describe register state, while flow and on-time completion relate to the period. Items are attributed to the assignee. Select a chart segment to see its items.",
   "Raport demonstracyjny. Zapis PDF dostępny przez funkcję drukowania przeglądarki. Dane okresowe są oparte na zapisanych datach; statusy, blokady i cele pokazują stan rejestru lub zapisanej migawki, nie rekonstrukcję dowolnej daty w przeszłości.": "Demo report. Save to PDF using the browser print feature. Period data uses recorded dates; statuses, blockers and goals describe the register or saved snapshot, not an arbitrary historical reconstruction.",
-  "Zmiany i migawki z wersji 1.0.1–1.0.4 w tej przeglądarce zastąpi zestaw początkowy. Dane 1.0.0 pozostaną bez zmian.": "The original dataset will replace your local 1.0.1–1.0.4 changes and snapshots. Version 1.0.0 data will remain unchanged."
+  "Zmiany i migawki z wersji 1.0.1–1.0.5 w tej przeglądarce zastąpi zestaw początkowy. Dane 1.0.0 pozostaną bez zmian.": "The original dataset will replace your local 1.0.1–1.0.5 changes and snapshots. Version 1.0.0 data will remain unchanged."
 };

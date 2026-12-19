@@ -1,4 +1,4 @@
-# RKF MGMT OS — rev 1.0.4
+# RKF MGMT OS — rev 1.0.5
 
 Project concept and ownership: Rafał Wysocki.
 
@@ -23,3 +23,5 @@ Rev 1.0.3: Management Review adds status counts by owning team, period acceptanc
 Team Timeline and the strategic roadmap include Export Gantt to PDF: a print-optimized A4 landscape document with repeated headers, complete filtered and sorted rows, role/owner/team, dates, status, progress and dependency signals. Choose Save as PDF in the browser print dialog. No third-party service or library is used; the 1.0.1 storage key is unchanged.
 
 Rev 1.0.4: selecting one team in Management Review switches all four charts to the employee level (current owner in the selected dataset), with separate clickable TEAM TOTAL and COMPANY TOTAL rows. With all teams selected, detail stays at team level, the delivery timeline stays date-based, and COMPANY TOTAL is visible. Totals and details have separate count and cost scales; OTD is recomputed as a ratio of eligible completed items, blocker age uses the oldest, and only available estimates are summed. Current and snapshot company totals always use the full corresponding dataset, not the team filter.
+
+Rev 1.0.5: Wymagania / Requirements opens the [IT Deployment Requirements document](docs/MGMT_OS_IT_Deployment_Requirements_DRAFT_rev_1.0.0.docx), draft rev 1.0.0, in Polish (downloadable Word). The localStorage key and all demo data are unchanged.
