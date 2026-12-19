@@ -29,7 +29,7 @@ const labelOf=x=>C.kinds[x.kind]||"Temat";
 const dueText=x=>x.due?'<span class="'+(active(x)&&x.due<iso()?"duedanger":"")+'">'+esc(shortDate(x.due))+'</span>':"—";
 const people=await fetch("./organization.json?v=101").then(r=>{if(!r.ok)throw Error("profiles");return r.json()});
 C.key="rkf-mgmt-os.v1.0.1";C.version="1.0.3";C.statuses.parked=["Parking","gray"];C.teams=[...new Set(people.map(p=>p.team))];
-let S,storageOk=true;
+let S,storageOk=true,ganttPrintCleanup=null;
 const person=id=>people.find(p=>p.id===String(id));
 const me=()=>person(S.profile)||people[0];
 const blockHolder=x=>x.escalatedTo||x.owner;
@@ -386,7 +386,7 @@ function nav(){
  $("top").innerHTML='<div class="topleft">'+btn("☰","menu",'aria-label="Otwórz menu"',"outline icon hamburger")+'<div class="topcrumb">RKF MGMT OS / <strong>'+esc(pageName(V.page))+'</strong></div></div><div class="topright"><div class="today">'+esc(new Date().toLocaleDateString(locale(),{weekday:"long",day:"numeric",month:"long"}))+'</div><span class="demo">● DANE DEMO</span><form id="globalSearch" class="searchtop"><span aria-hidden="true">⌕</span><input name="search" type="search" aria-label="Wyszukaj tematy" placeholder="Szukaj tematów" value="'+esc(V.query)+'"></form>'+btn("?","help",'aria-label="Pomoc"',"outline icon")+'<div class="lang-switch" aria-label="Język"><button data-action="setLang" data-id="pl" aria-pressed="'+(S.language!=="en")+'">PL</button><button data-action="setLang" data-id="en" aria-pressed="'+(S.language==="en")+'">EN</button></div>'+switcher()+'</div>';
 }
 function go(k,keep=false){if(!sideGroups.flatMap(x=>x[1]).some(x=>x[0]===k))return;V.page=k;if(!keep){V.query="";V.scope="all";V.status="all";V.mode="list";}document.body.classList.remove("nav-open");$("nav")?.classList.remove("open");document.querySelector(".tabscrim")?.classList.remove("open");render();window.scrollTo({top:0,behavior:"instant"});}
-function render(){const raw=S.items,labels=S.labels;S.labels=publicLabels(raw);S.items=raw.map(x=>publicItem(x));try{nav();const views={dashboard,day,requests:()=>itemsView("request"),tasks:()=>itemsView("task"),parking:parkingView,timeline,strategy,decisions,map:dependencyMap,analytics,knowledge,review,help};$("content").innerHTML=(views[V.page]||dashboard)();if(!storageOk)$("content").insertAdjacentHTML("afterbegin",'<div class="approval">Zapis lokalny niedostępny lub uszkodzony. Dane tej sesji mogą zniknąć po odświeżeniu.</div>');applyLocale();if(S.items.some(x=>x.confidential)&&["dashboard","decisions","analytics","review"].includes(V.page)){$("content").insertAdjacentHTML("beforeend",'<p class="fine secret-report-note">Szczegóły poufne, w tym koszty i RBG, pominięto w widokach i eksportach.</p>');translateTree($("content"));}}finally{S.items=raw;S.labels=labels;}}
+function render(){clearGanttPrint();const raw=S.items,labels=S.labels;S.labels=publicLabels(raw);S.items=raw.map(x=>publicItem(x));try{nav();const views={dashboard,day,requests:()=>itemsView("request"),tasks:()=>itemsView("task"),parking:parkingView,timeline,strategy,decisions,map:dependencyMap,analytics,knowledge,review,help};$("content").innerHTML=(views[V.page]||dashboard)();if(!storageOk)$("content").insertAdjacentHTML("afterbegin",'<div class="approval">Zapis lokalny niedostępny lub uszkodzony. Dane tej sesji mogą zniknąć po odświeżeniu.</div>');applyLocale();if(S.items.some(x=>x.confidential)&&["dashboard","decisions","analytics","review"].includes(V.page)){$("content").insertAdjacentHTML("beforeend",'<p class="fine secret-report-note">Szczegóły poufne, w tym koszty i RBG, pominięto w widokach i eksportach.</p>');translateTree($("content"));}}finally{S.items=raw;S.labels=labels;}}
 function teamSelect(){return '<select class="control" data-filter="team" aria-label="Zespół">'+opt([["all","Wszystkie zespoły"],...C.teams],V.team)+'</select>';}
 function row(x,end=""){return '<div class="itemrow" role="button" tabindex="0" data-open="'+esc(x.id)+'"><span class="dot '+status(x)[1]+'"></span><div class="rowmain"><strong>'+esc(x.title)+'</strong><div class="fine">'+esc(x.id)+' · '+esc(nameOf(x.owner))+' · '+esc(x.team)+'</div></div><div class="rowend">'+(end||st(x))+'</div></div>';}
 function rows(list,fn){return list.length?list.map(x=>row(x,fn?fn(x):"")).join(""):empty("Brak tematów w tym widoku");}
@@ -984,14 +984,16 @@ function ganttPrintHtml(m){
  }).join("");
  return '<table class="pdf-gantt-table"><colgroup><col style="width:39%"><col style="width:61%"></colgroup><thead><tr><th colspan="2"><div class="pdf-report-head"><div class="pdf-brand"><img src="favicon.png?v=1" alt=""><span>RKF MGMT OS</span><small>REV '+esc(C.version)+'</small></div><div class="pdf-head-line"><h1>'+esc(caption)+'</h1><b>'+esc(fmtDate(start)+" – "+fmtDate(end))+'</b></div><div class="pdf-filter-line">'+subtitle.map(s=>'<span>'+esc(s)+'</span>').join("")+'</div><div class="pdf-legend-row">'+legend+'<small>'+rows.length+' '+bi("pozycji","items")+' · '+bi("Dane demo","Demo data")+'</small></div><div class="pdf-explain">'+bi("↗ otwarte zależne · ↤ niespełnione warunki · pomarańczowa linia: dzisiaj · poufna treść ukryta","↗ open dependents · ↤ unmet prerequisites · orange line: today · confidential content masked")+'</div></div></th></tr><tr class="pdf-axis-row"><th>'+bi("Temat / rola / zależności","Item / role / dependencies")+'</th><th><div class="pdf-axis">'+axis+'</div></th></tr></thead><tbody>'+(body||'<tr><td colspan="2">'+esc(bi("Brak pozycji dla wybranych filtrów","No items for the selected filters"))+'</td></tr>')+'</tbody></table>';
 }
+function clearGanttPrint(){if(ganttPrintCleanup)ganttPrintCleanup();}
 function printGantt(track){
+ clearGanttPrint();
  const model=ganttPrintModel(track);
  document.getElementById("ganttPrintRoot")?.remove();
  const root=document.createElement("section");root.id="ganttPrintRoot";root.className="gantt-pdf-root";root.innerHTML=ganttPrintHtml(model);document.body.appendChild(root);
  const oldTitle=document.title;document.title="RKF_MGMT_OS_Gantt_"+model.start+"_"+model.end;
  document.body.classList.add("print-gantt");
- const clean=()=>{document.body.classList.remove("print-gantt");root.remove();document.title=oldTitle;window.removeEventListener("afterprint",clean);};
- window.addEventListener("afterprint",clean,{once:true});
+ const clean=()=>{document.body.classList.remove("print-gantt");root.remove();document.title=oldTitle;window.removeEventListener("afterprint",clean);if(ganttPrintCleanup===clean)ganttPrintCleanup=null;};
+ ganttPrintCleanup=clean;window.addEventListener("afterprint",clean,{once:true});
  try{window.print();}catch(e){clean();toast(bi("Nie można otworzyć okna drukowania","Unable to open print dialog"));}
 }
 
@@ -1067,7 +1069,7 @@ document.addEventListener("click",e=>{
  case "snapshot":createSnapshot();break;
  case "reviewDrill":reviewDrill(target.dataset);break;
  case "ganttPdf":printGantt(target.dataset.track);break;
- case "print":window.print();break;
+ case "print":clearGanttPrint();window.print();break;
  case "exportReview":downloadJson(reportData(),"management-review-"+iso()+".json");toast("Przygotowano JSON przeglądu");break;
  case "exportAll":downloadJson(publicExport(),"rkf-mgmt-os-"+iso()+".json");toast("Przygotowano kopię JSON");break;
  case "labeladd":{let inp=$("itemForm")?.elements.labels;if(inp){let a=inp.value.split(",").map(x=>x.trim()).filter(Boolean);if(!a.includes(target.dataset.label))a.push(target.dataset.label);inp.value=a.join(", ");}break;}
