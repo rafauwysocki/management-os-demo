@@ -627,5 +627,22 @@ window.RKF_EN={
   "Rozpoczęto działanie": "Action started",
   "Zapisz i dodaj działanie": "Save and add action",
   "Jak działa Action Plan?": "How does Action Plan work?",
-  "Dodaj działanie w dowolnym temacie, celu lub inicjatywie. Wybierz wykonawcę i termin. Działanie pojawi się w My Day tej osoby. Uzupełnienie rezultatu zamyka działanie, nie temat nadrzędny. Postęp Action Plan nie jest dodatkowo wliczany do strategii.": "Add an action to any item, objective or initiative. Choose an assignee and due date. The action appears in that person's My Day. Recording the outcome closes the action, not the parent item. Action Plan progress is not counted again in strategy."
+  "Dodaj działanie w dowolnym temacie, celu lub inicjatywie. Wybierz wykonawcę i termin. Działanie pojawi się w My Day tej osoby. Uzupełnienie rezultatu zamyka działanie, nie temat nadrzędny. Postęp Action Plan nie jest dodatkowo wliczany do strategii.": "Add an action to any item, objective or initiative. Choose an assignee and due date. The action appears in that person's My Day. Recording the outcome closes the action, not the parent item. Action Plan progress is not counted again in strategy.",
+  "Temat poufny": "Confidential item",
+  "Działanie poufne": "Confidential action",
+  "Poufne": "Confidential",
+  "Treść ukryta": "Content hidden",
+  "Pokaż treść tylko wtedy, gdy chcesz ją świadomie wyświetlić.": "Reveal the content only when you intentionally want to display it.",
+  "Nie masz uprawnień do wyświetlenia treści.": "You do not have permission to view this content.",
+  "Pokaż treść": "Reveal content",
+  "Ukryj treść": "Hide content",
+  "Osoby zaangażowane": "People involved",
+  "Powiązania": "Dependencies",
+  "Zdarzenie poufne": "Confidential event",
+  "Tryb demo: maskowanie ekranu, nie ochrona danych. Używaj wyłącznie danych fikcyjnych.": "Demo mode: screen masking, not data protection. Use fictional data only.",
+  "Treść domyślnie ukryta również przed uprawnionymi osobami. Tryb demo nie zabezpiecza rzeczywistych danych.": "Content is hidden by default, including for authorized users. Demo mode does not protect real data.",
+  "Szczegóły poufne, w tym koszty i RBG, pominięto w widokach i eksportach.": "Confidential details, including costs and labor hours, are excluded from views and exports.",
+  "Jak działają tematy poufne?": "How do confidential items work?",
+  "Oznacz temat jako poufny podczas tworzenia lub edycji. Zgłaszający, aktualny wykonawca oraz aktualny opiekun blokady mogą odsłonić treść dopiero po kliknięciu Pokaż treść. Osoba zaproszona do Action Plan ma dostęp wyłącznie do własnego działania, jeśli nie jest uprawniona do całego tematu. Ukryj treść, Escape lub zmiana okna ponownie maskują treść. Listy, wyszukiwarka i eksporty pozostają zamaskowane. Jest to symulacja interfejsu — nie rzeczywista kontrola dostępu. Nie wpisuj danych poufnych.": "Mark an item as confidential when creating or editing it. The requester, current owner and current blocker custodian can reveal content only by selecting Reveal content. Action Plan invitees can see only their own action unless authorized to view the entire item. Hide content, Escape or switching windows masks it again. Lists, search and exports remain masked. This is a UI simulation, not real access control. Do not enter confidential data.",
+  "Wykonawca": "Assignee"
 };
