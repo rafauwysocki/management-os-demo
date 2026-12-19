@@ -1,4 +1,4 @@
-# RKF MGMT OS — rev 1.0.3
+# RKF MGMT OS — rev 1.0.4
 
 Project concept and ownership: Rafał Wysocki.
 
@@ -21,3 +21,5 @@ Decision Request is an independent approval record attached to a topic. It has i
 Rev 1.0.3: Management Review adds status counts by owning team, period acceptances vs closures, on-time completions with a recorded due date, and oldest open blocker age / estimated exposure by team. Drill-down uses the same register or snapshot and never reveals confidential titles or costs. Snapshot age and exposure use the saved snapshot date, not the current day. Period counts use the recorded acceptance and closure timestamps and the owning team in the selected dataset; they are not historical reassignment or status reconstructions. Parking remains outside active delivery metrics.
 
 Team Timeline and the strategic roadmap include Export Gantt to PDF: a print-optimized A4 landscape document with repeated headers, complete filtered and sorted rows, role/owner/team, dates, status, progress and dependency signals. Choose Save as PDF in the browser print dialog. No third-party service or library is used; the 1.0.1 storage key is unchanged.
+
+Rev 1.0.4: selecting one team in Management Review switches all four charts to the employee level (current owner in the selected dataset), with separate clickable TEAM TOTAL and COMPANY TOTAL rows. With all teams selected, detail stays at team level, the delivery timeline stays date-based, and COMPANY TOTAL is visible. Totals and details have separate count and cost scales; OTD is recomputed as a ratio of eligible completed items, blocker age uses the oldest, and only available estimates are summed. Current and snapshot company totals always use the full corresponding dataset, not the team filter.
