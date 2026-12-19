@@ -1,5 +1,7 @@
 # RKF MGMT OS — rev 1.0.2
 
+Project concept and ownership: Rafał Wysocki.
+
 [Public demo](https://rafauwysocki.github.io/management-os-demo/)
 
 Serve the repository root over HTTP or GitHub Pages. No build step, external API or paid services. The browser loads 27 fictional profiles from organization.json. The 150 topics are seeded on first use and saved locally under rkf-mgmt-os.v1.0.1. The previous version’s storage is left intact.
